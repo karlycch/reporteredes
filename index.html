@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Libertario — Dashboard CR 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Georgia',serif; background:#edf0f8; color:#1a2b5e; }
+
+.top-bar { background:linear-gradient(135deg,#1a2b5e 0%,#243580 100%); color:#f0ece4; padding:20px 40px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 20px rgba(26,43,94,.25); }
+.top-bar .brand { font-size:11px; letter-spacing:3px; text-transform:uppercase; opacity:.65; }
+.top-bar .title { font-size:17px; letter-spacing:.5px; }
+.top-bar .date-badge { background:rgba(255,255,255,.12); border-radius:20px; padding:5px 14px; font-size:11px; letter-spacing:2px; text-transform:uppercase; }
+
+.nav { background:white; border-bottom:1px solid rgba(26,43,94,.08); display:flex; padding:0 28px; gap:4px; box-shadow:0 1px 8px rgba(26,43,94,.06); }
+.nav-btn { padding:16px 20px; font-family:'Georgia',serif; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; border:none; background:none; color:#1a2b5e; opacity:.38; cursor:pointer; border-bottom:3px solid transparent; transition:all .2s; }
+.nav-btn.active { opacity:1; border-bottom-color:#1a2b5e; font-weight:bold; }
+.nav-btn:hover { opacity:.7; }
+
+.main { max-width:1080px; margin:0 auto; padding:36px 24px; }
+.view { display:none; }
+.view.active { display:block; }
+
+.slabel { font-size:10px; letter-spacing:4px; text-transform:uppercase; opacity:.4; margin-bottom:14px; margin-top:36px; }
+.slabel:first-child { margin-top:0; }
+
+.tbl { width:100%; border-collapse:collapse; font-size:13px; background:white; border-radius:12px; overflow:hidden; margin-bottom:10px; box-shadow:0 2px 14px rgba(26,43,94,.07); }
+.tbl th { background:#1a2b5e; color:#f0ece4; padding:12px 16px; text-align:left; font-size:11px; letter-spacing:1.5px; font-weight:normal; }
+.tbl td { padding:12px 16px; border-bottom:1px solid rgba(26,43,94,.06); vertical-align:middle; }
+.tbl tr:last-child td { border-bottom:none; }
+.tbl tr:nth-child(even) td { background:rgba(26,43,94,.02); }
+.tbl td:first-child { font-weight:bold; }
+
+.tag { display:inline-block; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:bold; white-space:nowrap; }
+.g { background:#dcf5e7; color:#1a6632; }
+.a { background:#fff5dc; color:#856404; }
+.r { background:#fde8e8; color:#9b1c1c; }
+
+.tab-row { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+.pill { padding:8px 22px; border-radius:24px; border:1.5px solid rgba(26,43,94,.18); background:none; font-family:'Georgia',serif; font-size:13px; color:#1a2b5e; opacity:.5; cursor:pointer; transition:all .2s; }
+.pill.active { background:#1a2b5e; color:#f0ece4; opacity:1; border-color:#1a2b5e; box-shadow:0 4px 14px rgba(26,43,94,.25); }
+.pill:hover:not(.active) { opacity:.75; background:rgba(26,43,94,.04); }
+.pblock { display:none; }
+.pblock.active { display:block; }
+
+.mpill { padding:6px 16px; border-radius:20px; border:1.5px solid rgba(201,123,42,.35); background:none; font-family:'Georgia',serif; font-size:12px; color:#1a2b5e; opacity:.5; cursor:pointer; transition:all .2s; }
+.mpill.active { background:#c97b2a; color:#fff; opacity:1; border-color:#c97b2a; box-shadow:0 3px 10px rgba(201,123,42,.3); }
+.mpill:hover:not(.active) { opacity:.75; }
+
+/* KPI */
+.krow { display:grid; gap:14px; margin-bottom:20px; }
+.k3 { grid-template-columns:repeat(3,1fr); }
+.k4 { grid-template-columns:repeat(4,1fr); }
+.kcard { background:white; border-radius:14px; padding:20px 18px 16px; border-left:4px solid rgba(26,43,94,.18); box-shadow:0 2px 16px rgba(26,43,94,.07); transition:transform .15s; }
+.kcard:hover { transform:translateY(-2px); }
+.kcard.up   { border-left-color:#2a7d4f; }
+.kcard.warn { border-left-color:#c97b2a; }
+.kcard.down { border-left-color:#c0392b; }
+.kcard .kval { font-size:26px; font-weight:bold; line-height:1; margin-bottom:5px; }
+.kcard .klbl { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; opacity:.42; }
+.kcard .kchg { font-size:12px; margin-top:7px; line-height:1.4; }
+.chg-up   { color:#2a7d4f; }
+.chg-down { color:#c0392b; }
+.chg-warn { color:#c97b2a; }
+.chg-neu  { color:#888; }
+
+/* GOAL DONUTS */
+.goal-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px; }
+.goal-card { background:white; border-radius:14px; padding:20px 14px 16px; box-shadow:0 2px 16px rgba(26,43,94,.07); display:flex; flex-direction:column; align-items:center; text-align:center; }
+.goal-card .gc-wrap { position:relative; width:100px; height:100px; margin-bottom:14px; }
+.goal-card .gc-wrap canvas { position:absolute; inset:0; }
+.goal-card .gc-pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:bold; }
+.goal-card .gc-label { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; opacity:.42; margin-bottom:4px; }
+.goal-card .gc-val { font-size:14px; font-weight:bold; }
+.goal-card .gc-target { font-size:11px; opacity:.4; margin-top:3px; }
+
+/* CHARTS */
+.chart-row  { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.chart-box  { background:white; border-radius:14px; padding:20px 18px 14px; height:220px; display:flex; flex-direction:column; box-shadow:0 2px 16px rgba(26,43,94,.07); }
+.chart-box .ctitle { font-size:10px; letter-spacing:3px; text-transform:uppercase; opacity:.38; margin-bottom:12px; flex-shrink:0; }
+.chart-wrap { flex:1; position:relative; min-height:0; }
+.chart-wrap canvas { position:absolute; inset:0; }
+
+/* TOP CONTENT */
+.top-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px; }
+.top-card { background:white; border-radius:14px; overflow:hidden; box-shadow:0 2px 16px rgba(26,43,94,.07); transition:transform .15s; }
+.top-card:hover { transform:translateY(-2px); }
+.top-card .tc-badge { padding:10px 14px; font-size:10px; letter-spacing:2px; text-transform:uppercase; font-weight:bold; display:flex; align-items:center; justify-content:space-between; }
+.tc-reel   { background:linear-gradient(135deg,#1a2b5e,#2c4494); color:#f0ece4; }
+.tc-tiktok { background:linear-gradient(135deg,#111,#2a2a2a); color:#f0ece4; }
+.top-card .tc-body { padding:16px 16px 14px; }
+.top-card .tc-desc { font-size:13px; line-height:1.55; margin-bottom:12px; min-height:40px; }
+.top-card .tc-stats { display:flex; gap:14px; }
+.tc-stat .tsv { font-size:20px; font-weight:bold; }
+.tc-stat .tsl { font-size:10px; text-transform:uppercase; letter-spacing:1px; opacity:.42; }
+
+/* TRIMESTRAL */
+.wins-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:6px; }
+.win-card  { background:linear-gradient(135deg,#1a2b5e 0%,#243580 100%); color:#f0ece4; border-radius:14px; padding:28px 24px; box-shadow:0 4px 20px rgba(26,43,94,.2); }
+.win-card .wnum   { font-size:40px; font-weight:bold; line-height:1; color:#c97b2a; }
+.win-card .wlabel { font-size:13px; opacity:.85; margin-top:10px; line-height:1.5; }
+.win-card .wsub   { font-size:11px; opacity:.5; margin-top:5px; }
+.q-plat { background:white; border-radius:14px; padding:26px; margin-bottom:14px; box-shadow:0 2px 16px rgba(26,43,94,.07); }
+.q-plat h3 { font-size:10px; letter-spacing:3px; text-transform:uppercase; opacity:.38; margin-bottom:18px; }
+.q-plat-body { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+.q-col h4   { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; opacity:.4; margin-bottom:12px; }
+.q-stat     { margin-bottom:9px; font-size:13px; line-height:1.55; }
+.q-stat strong { font-size:15px; }
+.trim-charts { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:28px; }
+.trim-cbox { background:white; border-radius:14px; padding:20px; height:210px; display:flex; flex-direction:column; box-shadow:0 2px 16px rgba(26,43,94,.07); }
+.trim-cbox .ctitle { font-size:10px; letter-spacing:3px; text-transform:uppercase; opacity:.38; margin-bottom:12px; flex-shrink:0; }
+
+/* PLAN MAYO */
+.plan-intro { background:#1a2b5e; color:#f0ece4; border-radius:8px; padding:20px 24px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; }
+.plan-intro .pi-title { font-size:16px; }
+.plan-intro .pi-sub { font-size:12px; opacity:.6; }
+.plan-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.plan-card { background:white; border-radius:8px; overflow:hidden; }
+.plan-card-head { padding:16px 20px; display:flex; align-items:center; gap:12px; border-bottom:1px solid rgba(26,43,94,.07); }
+.plan-card-head .pc-icon { font-size:18px; }
+.plan-card-head .pc-plat { font-size:11px; letter-spacing:3px; text-transform:uppercase; flex:1; opacity:.5; }
+.plan-badge { padding:3px 10px; border-radius:12px; font-size:10px; font-weight:bold; letter-spacing:.5px; }
+.pb-high { background:#fde8e8; color:#9b1c1c; }
+.pb-med  { background:#fff3cd; color:#856404; }
+.pb-low  { background:#d4edda; color:#1a6632; }
+.plan-body { padding:18px 20px; }
+.plan-kpis { display:flex; gap:16px; margin-bottom:14px; }
+.plan-kpi  { flex:1; background:#f0ece4; border-radius:6px; padding:10px 12px; }
+.plan-kpi .pk-val { font-size:18px; font-weight:bold; line-height:1; }
+.plan-kpi .pk-lbl { font-size:10px; text-transform:uppercase; letter-spacing:1px; opacity:.45; margin-top:3px; }
+.plan-action { display:flex; gap:10px; align-items:flex-start; padding:8px 0; border-bottom:1px solid rgba(26,43,94,.06); font-size:13px; line-height:1.5; }
+.plan-action:last-child { border-bottom:none; }
+.plan-action .pa-dot { width:6px; height:6px; border-radius:50%; background:#c97b2a; flex-shrink:0; margin-top:7px; }
+.plan-alert { background:rgba(201,123,42,.1); border-left:3px solid #c97b2a; border-radius:0 6px 6px 0; padding:10px 14px; font-size:13px; margin-bottom:14px; line-height:1.5; }
+.plan-full { grid-column:1/-1; }
+
+/* PLAN MAYO */
+.plan-intro { background:linear-gradient(135deg,#1a2b5e,#243580); color:#f0ece4; border-radius:14px; padding:22px 28px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 4px 20px rgba(26,43,94,.2); }
+.plan-intro .pi-title { font-size:17px; }
+.plan-intro .pi-sub { font-size:12px; opacity:.6; margin-top:4px; }
+.plan-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.plan-card { background:white; border-radius:14px; overflow:hidden; box-shadow:0 2px 16px rgba(26,43,94,.07); }
+.plan-card-head { padding:16px 20px; display:flex; align-items:center; gap:12px; border-bottom:1px solid rgba(26,43,94,.07); }
+.plan-card-head .pc-icon { font-size:20px; }
+.plan-card-head .pc-plat { font-size:11px; letter-spacing:3px; text-transform:uppercase; flex:1; opacity:.5; }
+.plan-badge { padding:4px 12px; border-radius:20px; font-size:10px; font-weight:bold; letter-spacing:.5px; }
+.pb-high { background:#fde8e8; color:#9b1c1c; }
+.pb-med  { background:#fff3cd; color:#856404; }
+.pb-low  { background:#d4edda; color:#1a6632; }
+.plan-body { padding:20px 20px; }
+.plan-kpis { display:flex; gap:12px; margin-bottom:16px; }
+.plan-kpi  { flex:1; background:#edf0f8; border-radius:10px; padding:12px 12px; }
+.plan-kpi .pk-val { font-size:20px; font-weight:bold; line-height:1; }
+.plan-kpi .pk-lbl { font-size:10px; text-transform:uppercase; letter-spacing:1px; opacity:.42; margin-top:4px; }
+.plan-action { display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid rgba(26,43,94,.05); font-size:13px; line-height:1.55; }
+.plan-action:last-child { border-bottom:none; }
+.plan-action .pa-dot { width:7px; height:7px; border-radius:50%; background:#c97b2a; flex-shrink:0; margin-top:6px; }
+.plan-alert { background:rgba(201,123,42,.09); border-left:3px solid #c97b2a; border-radius:0 8px 8px 0; padding:11px 14px; font-size:13px; margin-bottom:14px; line-height:1.55; }
+.plan-full { grid-column:1/-1; }
+
+/* FIDELIZACIÓN */
+.fidel-header { background:linear-gradient(135deg,#1a2b5e,#243580); color:#f0ece4; border-radius:14px; padding:22px 28px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 4px 20px rgba(26,43,94,.18); }
+.fidel-header .fh-brand { font-size:11px; letter-spacing:3px; text-transform:uppercase; opacity:.6; }
+.fidel-header .fh-period { font-size:13px; opacity:.7; }
+.fidel-section { background:white; border-radius:14px; padding:24px; margin-bottom:14px; box-shadow:0 2px 16px rgba(26,43,94,.07); }
+.fidel-section h3 { font-size:10px; letter-spacing:3px; text-transform:uppercase; opacity:.38; margin-bottom:18px; }
+.demo-row { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.demo-bar { margin-bottom:10px; }
+.demo-bar .db-label { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; }
+.demo-bar .db-track { background:rgba(26,43,94,.08); border-radius:6px; height:9px; }
+.demo-bar .db-fill  { height:9px; border-radius:6px; background:#1a2b5e; }
+.demo-bar .db-fill.green { background:#2a7d4f; }
+.demo-bar .db-fill.amber { background:#c97b2a; }
+.wifi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.wifi-card { background:#edf0f8; border-radius:12px; padding:18px 14px; text-align:center; }
+.wifi-card .wc-val { font-size:30px; font-weight:bold; }
+.wifi-card .wc-lbl { font-size:10px; text-transform:uppercase; letter-spacing:1px; opacity:.42; margin-top:5px; }
+.cupon-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.cupon-card { background:#edf0f8; border-radius:12px; padding:18px 14px; text-align:center; }
+.cupon-card .cc-val { font-size:30px; font-weight:bold; }
+.cupon-card .cc-lbl { font-size:10px; text-transform:uppercase; letter-spacing:1px; opacity:.42; margin-top:5px; }
+
+footer { text-align:center; margin-top:60px; padding:24px; font-size:11px; opacity:.28; letter-spacing:2px; text-transform:uppercase; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div>
+    <div class="brand">☕ Libertario Coffee Co. & Roasters · Costa Rica</div>
+    <div class="title" style="margin-top:4px;">Dashboard de Marketing 2026</div>
+  </div>
+  <div class="date-badge">Enero – Junio 2026</div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showView('anual',this)">KPIs Anual</button>
+  <button class="nav-btn" onclick="showView('mensual',this)">Mensual</button>
+  <button class="nav-btn" onclick="showView('fidel',this)">Fidelización</button>
+  <button class="nav-btn" onclick="showView('trim',this)">Trimestral</button>
+  <button class="nav-btn" onclick="showView('conclusiones',this)">Conclusiones</button>
+</nav>
+
+<div class="main">
+
+<!-- ═══════ OBJETIVOS ANUALES ═══════ -->
+<div id="view-anual" class="view active">
+  <div style="font-size:12px;opacity:.5;margin-bottom:6px;">Ritmo esperado al cerrar Q2: 50% de cada meta anual. Más = adelantado. Las metas alcanzadas se recalibran para el siguiente trimestre.</div>
+  <div class="tab-row">
+    <button class="pill active" onclick="showTab('ap','ig',this)">Instagram</button>
+    <button class="pill" onclick="showTab('ap','pauta',this)">Pauta Meta</button>
+    <button class="pill" onclick="showTab('ap','tt',this)">TikTok</button>
+  </div>
+  <div id="ap-ig" class="pblock active">
+    <div style="font-size:12px;opacity:.5;margin-bottom:16px;">Acumulado a Junio 2026 · 6/12 meses completados (50%) · Q2 cerrado ✓</div>
+
+    <!-- Visual Goal Cards -->
+    <div class="goal-row">
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-seg"></canvas><div class="gc-pct" style="color:#2a7d4f;">104%</div></div>
+        <div class="gc-label">Seguidores</div>
+        <div class="gc-val">12.443</div>
+        <div class="gc-target">Meta 12K ✓ superada · +443 sobre objetivo</div>
+      </div>
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-int"></canvas><div class="gc-pct" style="color:#2a7d4f;">✓</div></div>
+        <div class="gc-label">Interacciones</div>
+        <div class="gc-val">18.726</div>
+        <div class="gc-target">Meta: 10.300 · superada (+182%)</div>
+      </div>
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-reach"></canvas><div class="gc-pct" style="color:#c97b2a;">78%</div></div>
+        <div class="gc-label">Reach acumulado</div>
+        <div class="gc-val">546.191</div>
+        <div class="gc-target">Meta anual: 700.000</div>
+      </div>
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-views"></canvas><div class="gc-pct" style="color:#c97b2a;">59%</div></div>
+        <div class="gc-label">Views acumuladas</div>
+        <div class="gc-val">1.558.461</div>
+        <div class="gc-target">Meta anual: 2,64M</div>
+      </div>
+    </div>
+
+    <table class="tbl" style="margin-bottom:16px;">
+      <thead><tr><th>Métrica</th><th>Meta anual 2026</th><th>Logrado (Ene–Jun)</th><th>Avance</th><th>Meta H2</th></tr></thead>
+      <tbody>
+        <tr><td>Seguidores (fin de año)</td><td>11.000 <em style="opacity:.4;font-size:11px;">— alcanzada</em></td><td><strong>12.443</strong></td><td><span class="tag g">✓ META 12K SUPERADA · 104%</span></td><td>Meta H2: 14.000 · ritmo actual +500/mes</td></tr>
+        <tr><td>Interacciones totales</td><td>10.300</td><td>~18.726</td><td><span class="tag g">+182% — muy superado</span></td><td>Meta H2: superar 28K acumulado · 3.500+/mes</td></tr>
+        <tr><td>Reach acumulado</td><td>700.000</td><td>~546.191</td><td><span class="tag g">78% · sobre ritmo</span></td><td>Meta H2: alcanzar 700K · +77K/mes promedio</td></tr>
+        <tr><td>Views acumuladas</td><td>2.640.000</td><td>~1.558.461</td><td><span class="tag a">59% · rezagado</span></td><td>Meta H2: 1,08M más · +180K/mes prom.</td></tr>
+        <tr><td>Engagement Rate prom.</td><td>1,20%</td><td>~1,55%</td><td><span class="tag g">Sobre meta</span></td><td>Meta H2: mantener ≥1,20% · junio cerró en 3.997 interacciones</td></tr>
+      </tbody>
+    </table>
+    <div style="background:rgba(42,125,79,0.08);border-radius:8px;padding:14px 18px;font-size:13px;border-left:3px solid #2a7d4f;">
+      <strong>Q2 cerrado ✓ — Meta 12K superada:</strong> La cuenta cerró junio con <strong>12.443 seguidores</strong> (+4,2% vs mayo · 648 follows · 148 unfollows). La meta de 12.000 quedó superada por 443. Para H2 el nuevo objetivo es <strong>14.000 seguidores al cierre de año</strong> manteniendo el ritmo de +500/mes.
+    </div>
+  </div>
+  <div id="ap-pauta" class="pblock">
+    <div style="font-size:12px;opacity:.5;margin-bottom:16px;">Las metas de pauta son mensuales. Datos al cierre de junio 2026 · Q2 cerrado ✓. Metas H2 ajustadas por aprendizajes del semestre.</div>
+
+    <!-- Pauta goal donuts — abril vs meta mensual -->
+    <div class="goal-row">
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-p-alc"></canvas><div class="gc-pct" style="color:#2a7d4f;">✓</div></div>
+        <div class="gc-label">Impresiones · Junio</div>
+        <div class="gc-val">681.075</div>
+        <div class="gc-target">+116% vs mayo · máximo del semestre</div>
+      </div>
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-p-clic"></canvas><div class="gc-pct" style="color:#c97b2a;">59%</div></div>
+        <div class="gc-label">Clics LP · Junio</div>
+        <div class="gc-val">1.462</div>
+        <div class="gc-target">CTR 1,06% · tazas ceramica top</div>
+      </div>
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-p-ctr"></canvas><div class="gc-pct" style="color:#c97b2a;">59%</div></div>
+        <div class="gc-label">CTR prom. · Junio</div>
+        <div class="gc-val">1,06%</div>
+        <div class="gc-target">Meta: 1,8% · mejorando</div>
+      </div>
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-p-cpc"></canvas><div class="gc-pct" style="color:#2a7d4f;">82%</div></div>
+        <div class="gc-label">CPC LP · Junio</div>
+        <div class="gc-val">₡370 COP</div>
+        <div class="gc-target">Meta: $250–300 · 2da mejor cifra del año</div>
+      </div>
+    </div>
+
+    <table class="tbl" style="margin-bottom:16px;">
+      <thead><tr><th>Métrica</th><th>Meta original 2026</th><th>Junio real</th><th>Estado</th><th>Meta H2</th></tr></thead>
+      <tbody>
+        <tr><td>Inversión (COP)</td><td>180K–220K/mes</td><td>₡1.289.753</td><td><span class="tag r">Sobre rango · 8 campañas</span></td><td>Optimizar a ₡800K–1M con mejor ROAS</td></tr>
+        <tr><td>Impresiones</td><td>130K–160K/mes</td><td>681.075</td><td><span class="tag g">Máximo del semestre</span></td><td>Mantener 500K+/mes en H2</td></tr>
+        <tr><td>Clics LP</td><td>3.000–3.500/mes</td><td>1.462</td><td><span class="tag a">Bajo rango · CTR mejora</span></td><td>Escalar tazas ceramica en H2 · meta 2.500+</td></tr>
+        <tr><td>CTR prom.</td><td>1,8%–2,3%</td><td>1,06%</td><td><span class="tag a">Mejorando · aún bajo meta</span></td><td>Meta H2: ≥1,5% · formato video LP</td></tr>
+        <tr><td>CPC LP (COP)</td><td>250–300</td><td>₡370</td><td><span class="tag a">2da mejor del año · cerca de meta</span></td><td>Meta H2: bajar a ₡300 · optimizar LP</td></tr>
+        <tr><td>Campañas activas</td><td>8–10</td><td>8</td><td><span class="tag g">En meta</span></td><td>Mantener 8–10 · escalar las de mejor ROAS</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div id="ap-tt" class="pblock">
+    <div style="font-size:12px;opacity:.5;margin-bottom:16px;">Acumulado a Junio 2026 · Q2 cerrado ✓ · incluye orgánico Q1–Q2 + TikTok Ads abril y junio.</div>
+
+    <!-- TikTok goal donuts — acumulado vs meta anual -->
+    <div class="goal-row">
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-tt-views"></canvas><div class="gc-pct" style="color:#2a7d4f;">98%</div></div>
+        <div class="gc-label">Views totales Ene–Jun</div>
+        <div class="gc-val">412.168</div>
+        <div class="gc-target">Meta anual: 240K–420K · casi alcanzada</div>
+      </div>
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-tt-likes"></canvas><div class="gc-pct" style="color:#c97b2a;">37%</div></div>
+        <div class="gc-label">Likes acumulados Ene–Jun</div>
+        <div class="gc-val">4.430</div>
+        <div class="gc-target">Meta anual: 7.200–12.000</div>
+      </div>
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-tt-seg"></canvas><div class="gc-pct" style="color:#2a7d4f;">61%</div></div>
+        <div class="gc-label">Seguidores nuevos Ene–Jun</div>
+        <div class="gc-val">838</div>
+        <div class="gc-target">Meta anual: 960–1.800 · sin nuevos en jun</div>
+      </div>
+      <div class="goal-card">
+        <div class="gc-wrap"><canvas id="goal-tt-shr"></canvas><div class="gc-pct" style="color:#c0392b;">21%</div></div>
+        <div class="gc-label">Shares acumulados</div>
+        <div class="gc-val">51</div>
+        <div class="gc-target">Meta anual: 180–300</div>
+      </div>
+    </div>
+
+    <table class="tbl" style="margin-bottom:16px;">
+      <thead><tr><th>Métrica</th><th>Meta anual 2026</th><th>Logrado (Ene–Jun)</th><th>Avance</th><th>Meta H2</th></tr></thead>
+      <tbody>
+        <tr><td>Views totales</td><td>240K–420K</td><td>~412.168</td><td><span class="tag g">98–171% · casi alcanzada</span></td><td>Meta H2: +200K · superar meta anual</td></tr>
+        <tr><td>Likes</td><td>7.200–12.000</td><td>~4.430</td><td><span class="tag a">37–61% · rezagado</span></td><td>Meta H2: +2.800/sem · videos cortos consistentes</td></tr>
+        <tr><td>Seguidores nuevos</td><td>960–1.800</td><td>~838</td><td><span class="tag a">46–87% · sin crecimiento may–jun</span></td><td>Meta H2: +600 · reactivar con contenido viral</td></tr>
+        <tr><td>Shares</td><td>180–300</td><td>~51</td><td><span class="tag r">17–28% — rezagado</span></td><td>+20/mes con contenido de mayor viralidad</td></tr>
+      </tbody>
+    </table>
+    <div style="background:rgba(201,123,42,0.08);border-radius:8px;padding:14px 18px;font-size:13px;border-left:3px solid #c97b2a;">
+      <strong>TikTok Ads incluidos en abril:</strong> 48.656 views pagadas adicionales a las 57.634 orgánicas. Las metas anuales fueron definidas para orgánico — las ads son un multiplicador adicional no considerado en la meta original.
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ TRIMESTRAL ═══════ -->
+<div id="view-trim" class="view">
+  <div class="tab-row" style="margin-bottom:20px;">
+    <button class="pill active" onclick="showTrimTab('q1',this)">Q1 · Enero–Marzo ✓</button>
+    <button class="pill" onclick="showTrimTab('q2',this)">Q2 · Abril–Junio</button>
+  </div>
+
+  <div id="trim-q1" class="pblock active">
+  <div style="font-size:12px;opacity:.5;margin-bottom:18px;">Resumen de Q1 cerrado · Enero – Marzo 2026 · 3 meses completos</div>
+  <div class="slabel">Wins del Q1</div>
+  <div class="wins-grid">
+    <div class="win-card"><div class="wnum">10.462</div><div class="wlabel">Seguidores al cierre Q1 (Marzo)</div><div class="wsub">+1.384 nuevos en Q1 · ritmo de +461/mes</div></div>
+    <div class="win-card"><div class="wnum">8.357</div><div class="wlabel">Interacciones acumuladas Q1</div><div class="wsub">81% de la meta anual en solo 3 meses</div></div>
+    <div class="win-card"><div class="wnum">+700%</div><div class="wlabel">Seguidores nuevos en TikTok (Marzo)</div><div class="wsub">+598% en views · canal con tracción real</div></div>
+  </div>
+  <div class="slabel" style="margin-top:28px;">Evolución visual · Enero – Marzo 2026</div>
+  <div class="trim-charts">
+    <div class="trim-cbox"><div class="ctitle">Instagram — Views · Ene–Mar</div><div class="chart-wrap"><canvas id="trim-ig-views"></canvas></div></div>
+    <div class="trim-cbox"><div class="ctitle">Instagram — Interacciones · Ene–Mar</div><div class="chart-wrap"><canvas id="trim-ig-int"></canvas></div></div>
+    <div class="trim-cbox"><div class="ctitle">TikTok — Views · Ene–Mar</div><div class="chart-wrap"><canvas id="trim-tt-views"></canvas></div></div>
+    <div class="trim-cbox"><div class="ctitle">Pauta Meta — Clics · Ene–Mar</div><div class="chart-wrap"><canvas id="trim-p-clics"></canvas></div></div>
+  </div>
+  <div class="slabel">Análisis por plataforma · cierre Q1</div>
+  <div class="q-plat">
+    <h3>Instagram</h3>
+    <div class="q-plat-body">
+      <div class="q-col">
+        <h4>Qué pasó este trimestre</h4>
+        <div class="q-stat">Views crecieron cada mes: 128K → 178K → <strong>228K</strong>. Tendencia positiva.</div>
+        <div class="q-stat">Interacciones se triplicaron: 1.347 → 2.710 → <strong>4.300</strong>. El contenido conecta.</div>
+        <div class="q-stat">Seguidores ganaron ritmo sostenido: +393 en feb, <strong>+991 en marzo</strong>.</div>
+        <div class="q-stat" style="color:#c97b2a;">Reach lleva 3 meses cayendo: 73K → 71K → 65K. El alcance orgánico se contrae.</div>
+      </div>
+      <div class="q-col">
+        <h4>Señales clave para Q2</h4>
+        <div class="q-stat">Recuperar reach orgánico — más Reels con buen hook, mínimo 4 posts/mes en feed.</div>
+        <div class="q-stat">Mantener el ritmo de interacciones: meta Q2 de 3.500–4.000/mes.</div>
+        <div class="q-stat">Views objetivo próximo trimestre: 230K–250K/mes para estar en ritmo anual.</div>
+        <div class="q-stat">Aprovechar el momentum de seguidores — llegar a 11.000 (meta anual) antes de cerrar Q2.</div>
+      </div>
+    </div>
+  </div>
+  <div class="q-plat">
+    <h3>Pauta Meta</h3>
+    <div class="q-plat-body">
+      <div class="q-col">
+        <h4>Qué pasó este trimestre</h4>
+        <div class="q-stat">Marzo tuvo la mejor eficiencia en clics: <strong>CTR 2,20%</strong> y 2.725 clics.</div>
+        <div class="q-stat">Inversión total Q1: <strong>$1.714.243 COP</strong> (distribución muy irregular entre meses).</div>
+        <div class="q-stat" style="color:#c97b2a;">CPC subió a $340 en marzo — por encima de la meta de 250–300 COP.</div>
+        <div class="q-stat" style="color:#c97b2a;">Pauta gestionada desde "Promocionar" en app, sin estrategia en Meta Ads Manager.</div>
+      </div>
+      <div class="q-col">
+        <h4>Señales clave para Q2</h4>
+        <div class="q-stat">Migrar a Meta Ads Manager — control real de segmentación y presupuesto.</div>
+        <div class="q-stat">Objetivo de CPC: bajar a 250–300 COP.</div>
+        <div class="q-stat">Estabilizar inversión mensual en 180K–220K COP.</div>
+        <div class="q-stat">Meta de clics próximo trimestre: 2.800–3.200/mes.</div>
+      </div>
+    </div>
+  </div>
+  <div class="q-plat">
+    <h3>TikTok</h3>
+    <div class="q-plat-body">
+      <div class="q-col">
+        <h4>Qué pasó este trimestre</h4>
+        <div class="q-stat">Marzo despegó: <strong>65.243 views</strong> (+598% vs feb) y <strong>416 nuevos seguidores</strong> (+700%).</div>
+        <div class="q-stat">Likes crecieron fuerte en marzo: <strong>1.905</strong> (+257% vs feb).</div>
+        <div class="q-stat" style="color:#c97b2a;">Enero y febrero fueron débiles — el pico de marzo fue puntual, no una tendencia aún.</div>
+        <div class="q-stat" style="color:#c97b2a;">Shares se mantienen bajos — poca capacidad de viralización.</div>
+      </div>
+      <div class="q-col">
+        <h4>Señales clave para Q2</h4>
+        <div class="q-stat">Identificar qué generó el spike de marzo y replicarlo de forma consistente.</div>
+        <div class="q-stat">Meta de views próximo trimestre: 20.000–35.000/mes de forma estable.</div>
+        <div class="q-stat">Fortalecer la estrategia de shares — contenido que invite a compartir.</div>
+        <div class="q-stat">Meta de seguidores nuevos: 80–150/mes de forma sostenida.</div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /trim-q1 -->
+
+  <div id="trim-q2" class="pblock">
+    <div style="background:white;border-radius:16px;padding:40px 32px;text-align:center;box-shadow:0 2px 16px rgba(26,43,94,.07);margin-top:10px;">
+      <div style="font-size:36px;margin-bottom:16px;">📊</div>
+      <div style="font-size:18px;font-weight:bold;margin-bottom:8px;">Q2 cerrado ✓ · Junio 2026</div>
+      <div style="font-size:13px;opacity:.55;line-height:1.6;max-width:480px;margin:0 auto 24px;">Q2 cerrado con todos los datos. Semestre con Meta Ads activo todo el trimestre, reactivación de TikTok en junio (235K views), meta de 12K seguidores superada (12.443) y 78 recurrentes récord en Passtastic.</div>
+      <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+        <div style="background:#edf0f8;border-radius:12px;padding:16px 24px;min-width:120px;">
+          <div style="font-size:22px;font-weight:bold;">3/3</div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-top:4px;">Meses abiertos</div>
+        </div>
+        <div style="background:#edf0f8;border-radius:12px;padding:16px 24px;min-width:120px;">
+          <div style="font-size:22px;font-weight:bold;">Jun 30</div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-top:4px;">Cierre del trimestre</div>
+        </div>
+        <div style="background:#edf0f8;border-radius:12px;padding:16px 24px;min-width:120px;">
+          <div style="font-size:22px;font-weight:bold;">12.443</div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-top:4px;">Seguidores IG · cierre jun ✓</div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /trim-q2 -->
+
+</div>
+
+<!-- ═══════ MENSUAL ═══════ -->
+<div id="view-mensual" class="view">
+  <div class="tab-row" style="margin-bottom:16px;">
+    <button class="pill active" onclick="showMPlat('ig',this)">Instagram</button>
+    <button class="pill" onclick="showMPlat('pauta',this)">Pauta Meta</button>
+    <button class="pill" onclick="showMPlat('tt',this)">TikTok</button>
+  </div>
+
+  <!-- INSTAGRAM -->
+  <div id="mp-ig" class="pblock active">
+    <div class="tab-row" style="margin-bottom:20px;">
+      <button class="mpill active" onclick="setMonth('ig','ene',this)">Enero</button>
+      <button class="mpill" onclick="setMonth('ig','feb',this)">Febrero</button>
+      <button class="mpill" onclick="setMonth('ig','mar',this)">Marzo</button>
+      <button class="mpill" onclick="setMonth('ig','abr',this)">Abril</button>
+      <button class="mpill" onclick="setMonth('ig','may',this)">Mayo</button>
+      <button class="mpill" onclick="setMonth('ig','jun',this)">Junio ✓</button>
+    </div>
+    <div class="krow k4">
+      <div class="kcard" id="ig-k0"><div class="kval" id="ig-k0v"></div><div class="klbl" id="ig-k0l"></div><div class="kchg" id="ig-k0c"></div></div>
+      <div class="kcard" id="ig-k1"><div class="kval" id="ig-k1v"></div><div class="klbl" id="ig-k1l"></div><div class="kchg" id="ig-k1c"></div></div>
+      <div class="kcard" id="ig-k2"><div class="kval" id="ig-k2v"></div><div class="klbl" id="ig-k2l"></div><div class="kchg" id="ig-k2c"></div></div>
+      <div class="kcard" id="ig-k3"><div class="kval" id="ig-k3v"></div><div class="klbl" id="ig-k3l"></div><div class="kchg" id="ig-k3c"></div></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><div class="ctitle">Views</div><div class="chart-wrap"><canvas id="ig-views"></canvas></div></div>
+      <div class="chart-box"><div class="ctitle">Interacciones</div><div class="chart-wrap"><canvas id="ig-int"></canvas></div></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><div class="ctitle">Accounts Reached</div><div class="chart-wrap"><canvas id="ig-reach"></canvas></div></div>
+      <div class="chart-box"><div class="ctitle">Seguidores nuevos</div><div class="chart-wrap"><canvas id="ig-seg"></canvas></div></div>
+    </div>
+    <div class="slabel" style="margin-top:24px;">Top contenidos del mes</div>
+    <div class="top-grid" id="ig-top-grid"></div>
+  </div>
+
+  <!-- PAUTA META -->
+  <div id="mp-pauta" class="pblock">
+    <div class="tab-row" style="margin-bottom:20px;">
+      <button class="mpill active" onclick="setMonth('p','ene',this)">Enero</button>
+      <button class="mpill" onclick="setMonth('p','feb',this)">Febrero</button>
+      <button class="mpill" onclick="setMonth('p','mar',this)">Marzo</button>
+      <button class="mpill" onclick="setMonth('p','abr',this)">Abril</button>
+      <button class="mpill" onclick="setMonth('p','may',this)">Mayo</button>
+      <button class="mpill" onclick="setMonth('p','jun',this)">Junio ✓</button>
+    </div>
+    <div class="krow k4">
+      <div class="kcard" id="p-k0"><div class="kval" id="p-k0v"></div><div class="klbl" id="p-k0l"></div><div class="kchg" id="p-k0c"></div></div>
+      <div class="kcard" id="p-k1"><div class="kval" id="p-k1v"></div><div class="klbl" id="p-k1l"></div><div class="kchg" id="p-k1c"></div></div>
+      <div class="kcard" id="p-k2"><div class="kval" id="p-k2v"></div><div class="klbl" id="p-k2l"></div><div class="kchg" id="p-k2c"></div></div>
+      <div class="kcard" id="p-k3"><div class="kval" id="p-k3v"></div><div class="klbl" id="p-k3l"></div><div class="kchg" id="p-k3c"></div></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><div class="ctitle">Inversión COP</div><div class="chart-wrap"><canvas id="p-inv"></canvas></div></div>
+      <div class="chart-box"><div class="ctitle">Alcance</div><div class="chart-wrap"><canvas id="p-alc"></canvas></div></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><div class="ctitle">Clics</div><div class="chart-wrap"><canvas id="p-clics"></canvas></div></div>
+      <div class="chart-box"><div class="ctitle">CTR %</div><div class="chart-wrap"><canvas id="p-ctr"></canvas></div></div>
+    </div>
+
+    <!-- Detalle campañas mayo (solo visible cuando el mes activo es mayo) -->
+    <div id="p-may-detail" style="display:none;margin-top:8px;">
+      <div class="slabel" style="margin-top:20px;">Desglose de campañas · Mayo 2026</div>
+      <table class="tbl" style="margin-bottom:10px;">
+        <thead><tr><th>Campaña</th><th>Alcance</th><th>Impresiones</th><th>Clics</th><th>CTR</th><th>CPC (₡)</th><th>Performance</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Velo Lanzamiento</strong></td><td>18.480</td><td>33.707</td><td>1.481</td><td style="color:#2a7d4f;font-weight:bold;">7,73%</td><td style="color:#2a7d4f;font-weight:bold;">₡108</td><td><span class="tag g">⭐ Mejor campaña</span></td></tr>
+          <tr><td>Interacción Post Togo</td><td>10.788</td><td>19.716</td><td>398</td><td>3,56%</td><td>₡167</td><td><span class="tag g">Eficiente</span></td></tr>
+          <tr><td>IG: Un café muy especial</td><td>8.210</td><td>10.667</td><td>199</td><td>2,38%</td><td>₡326</td><td><span class="tag g">Buena</span></td></tr>
+          <tr><td>IG: El lugar donde el…</td><td>14.139</td><td>21.336</td><td>356</td><td>2,26%</td><td>₡353</td><td><span class="tag g">Buena</span></td></tr>
+          <tr><td>Chocolate Tráfico</td><td>10.143</td><td>10.216</td><td>104</td><td>1,00%</td><td>₡288</td><td><span class="tag a">Ok</span></td></tr>
+          <tr><td>Taste Freedom ft. Sibö</td><td>28.587</td><td>39.146</td><td>62</td><td>0,21%</td><td>₡791</td><td><span class="tag r">Bajo</span></td></tr>
+          <tr><td>PUNK</td><td>59.448</td><td>84.326</td><td>122</td><td>0,20%</td><td>₡934</td><td><span class="tag r">Caro · alto alcance</span></td></tr>
+          <tr><td>Libertario and Friends</td><td>42.385</td><td>53.990</td><td>60</td><td>0,14%</td><td>₡981</td><td><span class="tag r">Bajo</span></td></tr>
+          <tr><td>Colores de Comida</td><td>34.311</td><td>41.518</td><td>22</td><td style="color:#c0392b;">0,06%</td><td style="color:#c0392b;">₡2.394</td><td><span class="tag r">⚠ Pausar</span></td></tr>
+        </tbody>
+      </table>
+      <div style="background:rgba(42,125,79,0.08);border-radius:8px;padding:14px 18px;font-size:13px;border-left:3px solid #2a7d4f;">
+        <strong>🏆 Insight clave:</strong> "Velo Lanzamiento" generó el 52,8% de todos los clics del mes con el CPC más bajo (₡108). "Colores de Comida" y "Libertario and Friends" tuvieron CPC >₡900 con CTR <0,15% — candidatos a pausar. El CPC promedio ponderado del mes fue <strong>₡257</strong>, el mejor del año.
+      </div>
+
+    <!-- Detalle campañas Junio 2026 -->
+    <div id="p-jun-detail" style="display:none;margin-top:8px;">
+      <div class="slabel" style="margin-top:20px;">Desglose de campañas · Junio 2026</div>
+      <table class="tbl" style="margin-bottom:10px;">
+        <thead><tr><th>Campaña</th><th>Alcance</th><th>Impresiones</th><th>Resultado</th><th>CTR / CPC</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td><strong>tazas ceramica escalante</strong></td><td>45.124</td><td>63.371</td><td>693 LP visits</td><td style="color:#2a7d4f;font-weight:bold;">1,09% · ₡391</td><td><span class="tag g">⭐ Top LP</span></td></tr>
+          <tr><td><strong>tazas ceramica - estático</strong></td><td>47.735</td><td>74.390</td><td>769 LP visits</td><td style="color:#2a7d4f;font-weight:bold;">1,03% · ₡352</td><td><span class="tag g">⭐ Top LP</span></td></tr>
+          <tr><td>IG: El espacio que ya...</td><td>21.438</td><td>29.801</td><td>687 visitas perfil</td><td style="color:#2a7d4f;">2,30% · ₡225</td><td><span class="tag g">Muy eficiente</span></td></tr>
+          <tr><td>WFH</td><td>115.380</td><td>173.036</td><td>Reach obj.</td><td>—</td><td><span class="tag a">Reach</span></td></tr>
+          <tr><td>cafés fin de semana</td><td>59.322</td><td>83.704</td><td>Reach obj.</td><td>—</td><td><span class="tag a">Reach</span></td></tr>
+          <tr><td>colores de comida</td><td>134.977</td><td>146.945</td><td>Reach obj.</td><td>—</td><td><span class="tag a">Reach</span></td></tr>
+          <tr><td>rituales diarios</td><td>44.805</td><td>63.797</td><td>Reach obj.</td><td>—</td><td><span class="tag r">Caro</span></td></tr>
+          <tr><td>PUNK</td><td>39.186</td><td>46.031</td><td>Reach obj.</td><td>—</td><td><span class="tag a">Reach</span></td></tr>
+        </tbody>
+      </table>
+      <div style="background:rgba(42,125,79,0.08);border-radius:8px;padding:14px 18px;font-size:13px;border-left:3px solid #2a7d4f;">
+        <strong>Insight:</strong> "tazas ceramica" (video + estático) → 1.462 LP visits con CPC ₡370. "El espacio que ya..." → 687 visitas al perfil a ₡225. Campañas reach (WFH, PUNK) = volumen pero objetivo diferente.
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <!-- TIKTOK -->
+  <div id="mp-tt" class="pblock">
+    <div class="tab-row" style="margin-bottom:20px;">
+      <button class="mpill active" onclick="setMonth('tt','ene',this)">Enero</button>
+      <button class="mpill" onclick="setMonth('tt','feb',this)">Febrero</button>
+      <button class="mpill" onclick="setMonth('tt','mar',this)">Marzo</button>
+      <button class="mpill" onclick="setMonth('tt','abr',this)">Abril</button>
+      <button class="mpill" onclick="setMonth('tt','may',this)">Mayo</button>
+      <button class="mpill" onclick="setMonth('tt','jun',this)">Junio ✓</button>
+    </div>
+    <div class="krow k4">
+      <div class="kcard" id="tt-k0"><div class="kval" id="tt-k0v"></div><div class="klbl" id="tt-k0l"></div><div class="kchg" id="tt-k0c"></div></div>
+      <div class="kcard" id="tt-k1"><div class="kval" id="tt-k1v"></div><div class="klbl" id="tt-k1l"></div><div class="kchg" id="tt-k1c"></div></div>
+      <div class="kcard" id="tt-k2"><div class="kval" id="tt-k2v"></div><div class="klbl" id="tt-k2l"></div><div class="kchg" id="tt-k2c"></div></div>
+      <div class="kcard" id="tt-k3"><div class="kval" id="tt-k3v"></div><div class="klbl" id="tt-k3l"></div><div class="kchg" id="tt-k3c"></div></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><div class="ctitle">Video Views (orgánico + pauta)</div><div class="chart-wrap"><canvas id="tt-views"></canvas></div></div>
+      <div class="chart-box"><div class="ctitle">Likes</div><div class="chart-wrap"><canvas id="tt-likes"></canvas></div></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><div class="ctitle">Seguidores nuevos</div><div class="chart-wrap"><canvas id="tt-seg"></canvas></div></div>
+      <div class="chart-box"><div class="ctitle">Shares y Comments</div><div class="chart-wrap"><canvas id="tt-eng"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ FIDELIZACIÓN ═══════ -->
+<div id="view-fidel" class="view">
+  <div class="tab-row" style="margin-bottom:16px;">
+    <button class="pill active" onclick="showFidelTab('pass',this)">Passtastic · Programa de Fidelización</button>
+    <button class="pill" onclick="showFidelTab('fiwex',this)">Fiwex · Tráfico del local</button>
+    <button class="pill" onclick="showFidelTab('resumen',this)">Resumen Q2 · Mar→Jun ↗</button>
+  </div>
+
+  <!-- PASSTASTIC -->
+  <div id="fidel-pass" class="pblock active">
+    <div style="font-size:12px;opacity:.5;margin-bottom:14px;">Programa de tarjeta de fidelización lanzado en Marzo 2026. Datos de miembros, cupones y recurrencia.</div>
+    <div class="tab-row" style="margin-bottom:20px;">
+      <button class="mpill active" onclick="setFidelMonth('mar',this)">Marzo</button>
+      <button class="mpill" onclick="setFidelMonth('abr',this)">Abril</button>
+      <button class="mpill" onclick="setFidelMonth('may',this)">Mayo</button>
+      <button class="mpill" onclick="setFidelMonth('jun',this)">Junio ✓</button>
+    </div>
+    <div id="fidel-content"></div>
+  </div>
+
+  <!-- FIWEX / WIFI TRÁFICO -->
+  <div id="fidel-fiwex" class="pblock">
+
+    <!-- Hero growth stat -->
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div style="background:#1a2b5e;color:#f0ece4;border-radius:8px;padding:22px 26px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;opacity:.5;">Crecimiento de tráfico WiFi · Ene → Jun</div>
+        <div><span style="font-size:52px;font-weight:bold;color:#c97b2a;">+1.158%</span></div>
+        <div style="font-size:13px;opacity:.65;line-height:1.5;">El local pasó de 84 conexiones en enero a 1.057 en junio (+1.158%). Nuevos clientes registrados en DB: 2.132 únicos acumulados Ene–Jun.</div>
+      </div>
+      <div style="background:white;border-radius:8px;padding:20px;text-align:center;display:flex;flex-direction:column;justify-content:center;">
+        <div style="font-size:44px;font-weight:bold;line-height:1;">2.132</div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;opacity:.4;margin-top:6px;">Nuevos clientes WiFi en DB</div>
+        <div style="font-size:12px;color:#2a7d4f;margin-top:8px;">Acumulado Ene–Jun</div>
+      </div>
+      <div style="background:white;border-radius:8px;padding:20px;text-align:center;display:flex;flex-direction:column;justify-content:center;border-top:3px solid #c97b2a;">
+        <div style="font-size:44px;font-weight:bold;line-height:1;color:#c97b2a;">3.881</div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;opacity:.4;margin-top:6px;">Conexiones totales Ene–Jun</div>
+        <div style="font-size:12px;color:#c97b2a;margin-top:8px;">84+523+615+587+1016+1057</div>
+      </div>
+    </div>
+
+    <!-- Monthly tiles -->
+    <div class="krow" style="grid-template-columns:repeat(6,1fr);margin-bottom:14px;">
+      <div class="kcard" style="border-top-color:#1a2b5e;border-top-width:3px;border-top-style:solid;">
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;opacity:.35;margin-bottom:10px;">Enero · Base</div>
+        <div class="kval" style="font-size:22px;">84</div><div class="klbl">Conexiones WiFi</div>
+        <div class="kchg chg-neu">60 visitantes · 3/día</div>
+      </div>
+      <div class="kcard up">
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;opacity:.35;margin-bottom:10px;">Febrero · ↑ Boom</div>
+        <div class="kval" style="font-size:22px;">523</div><div class="klbl">Conexiones WiFi</div>
+        <div class="kchg chg-up">+523% · 368 visitantes · 19/día</div>
+      </div>
+      <div class="kcard up">
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;opacity:.35;margin-bottom:10px;">Marzo · → Crece</div>
+        <div class="kval" style="font-size:22px;">615</div><div class="klbl">Conexiones WiFi</div>
+        <div class="kchg chg-up">+17,6% · 393 visitantes · 20/día</div>
+      </div>
+      <div class="kcard up">
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;opacity:.35;margin-bottom:10px;">Abril · 353 únicos</div>
+        <div class="kval" style="font-size:22px;">587</div><div class="klbl">Conexiones WiFi</div>
+        <div class="kchg chg-up">353 únicos · 329 nuevos · 20/día · pico 15–20h</div>
+      </div>
+      <div class="kcard up">
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;opacity:.35;margin-bottom:10px;">Mayo · 528 únicos</div>
+        <div class="kval" style="font-size:22px;">1.016</div><div class="klbl">Conexiones WiFi</div>
+        <div class="kchg chg-up">528 únicos · 518 nuevos · 33/día · pico 15–20h</div>
+      </div>
+      <div class="kcard up" style="border-top:3px solid #c97b2a;">
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;opacity:.35;margin-bottom:10px;">Junio · Récord</div>
+        <div class="kval" style="font-size:22px;">1.057</div><div class="klbl">Conexiones WiFi</div>
+        <div class="kchg chg-up">531 únicos · 490 nuevos · 35/día · pico 15–20h</div>
+      </div>
+    </div>
+
+    <!-- Growth charts -->
+    <div class="chart-row" style="margin-bottom:20px;">
+      <div class="chart-box">
+        <div class="ctitle">Conexiones WiFi mensuales · crecimiento acumulado</div>
+        <div class="chart-wrap"><canvas id="fiwex-conn"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="ctitle">Clientes únicos por mes · Ene–Jun 2026</div>
+        <div class="chart-wrap"><canvas id="fiwex-cli"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Resumen WiFi mensual -->
+    <div class="slabel">Resumen mensual · Tráfico WiFi Ene–Jun 2026</div>
+    <div class="fidel-section" style="margin-bottom:14px;">
+      <table class="tbl">
+        <thead>
+          <tr><th>Mes</th><th>Conexiones</th><th>Clientes únicos</th><th>Nuevos en DB</th><th>Prom. diario</th><th>Horario pico</th><th>Edad top</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Enero</td><td>84</td><td>60</td><td>60</td><td>3/día</td><td>15–20h</td><td>24–29</td></tr>
+          <tr><td>Febrero</td><td>523</td><td>368</td><td>358</td><td>19/día</td><td>11–15h</td><td>24–29</td></tr>
+          <tr><td>Marzo</td><td>615</td><td>393</td><td>377</td><td>20/día</td><td>15–20h</td><td>24–29</td></tr>
+          <tr><td>Abril</td><td>587</td><td>353</td><td>329</td><td>20/día</td><td>15–20h</td><td>24–29</td></tr>
+          <tr><td>Mayo</td><td>1.016</td><td>528</td><td>518</td><td>33/día</td><td>15–20h</td><td><strong>30–35</strong></td></tr>
+          <tr style="background:rgba(201,123,42,0.07);font-weight:bold;"><td>Junio ✓</td><td>1.057</td><td>531</td><td>490</td><td>35/día</td><td>15–20h</td><td>24–29</td></tr>
+          <tr style="background:rgba(26,43,94,0.06);"><td><strong>TOTAL</strong></td><td><strong>3.882</strong></td><td>—</td><td><strong>2.132 nuevos</strong></td><td>—</td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+        <!-- Demographics evolution -->
+    <div class="slabel">Evolución del perfil del visitante · Ene–Jun 2026</div>
+    <div class="fidel-section" style="margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;">
+
+        <!-- Enero -->
+        <div>
+          <div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;opacity:.35;margin-bottom:14px;border-bottom:2px solid rgba(26,43,94,.1);padding-bottom:8px;">ENE · 60</div>
+          <div class="demo-bar"><div class="db-label"><span>Mujeres</span><span>50%</span></div><div class="db-track"><div class="db-fill" style="width:50%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>Hombres</span><span>50%</span></div><div class="db-track"><div class="db-fill green" style="width:50%"></div></div></div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin:14px 0 10px;">Top países</div>
+          <div class="demo-bar"><div class="db-label"><span>Costa Rica</span><span>45</span></div><div class="db-track"><div class="db-fill amber" style="width:100%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>Paraguay</span><span>5</span></div><div class="db-track"><div class="db-fill amber" style="width:11%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>Comoros</span><span>2</span></div><div class="db-track"><div class="db-fill amber" style="width:4%"></div></div></div>
+          <div style="font-size:11px;color:#c97b2a;margin-top:10px;">Pico: 15:00–20:00</div>
+        </div>
+
+        <!-- Febrero -->
+        <div>
+          <div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;opacity:.35;margin-bottom:14px;border-bottom:2px solid rgba(26,43,94,.1);padding-bottom:8px;">FEB · 368</div>
+          <div class="demo-bar"><div class="db-label"><span>Mujeres</span><span>57,1%</span></div><div class="db-track"><div class="db-fill" style="width:57%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>Hombres</span><span>42,9%</span></div><div class="db-track"><div class="db-fill green" style="width:43%"></div></div></div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin:14px 0 10px;">Top países</div>
+          <div class="demo-bar"><div class="db-label"><span>Costa Rica</span><span>269</span></div><div class="db-track"><div class="db-fill amber" style="width:100%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>EE.UU.</span><span>24</span></div><div class="db-track"><div class="db-fill amber" style="width:8.9%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>Colombia</span><span>20</span></div><div class="db-track"><div class="db-fill amber" style="width:7.4%"></div></div></div>
+          <div style="font-size:11px;color:#2a7d4f;margin-top:10px;">Pico: 11:00–15:00 · Turismo de día</div>
+        </div>
+
+        <!-- Marzo -->
+        <div>
+          <div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;opacity:.35;margin-bottom:14px;border-bottom:2px solid rgba(26,43,94,.1);padding-bottom:8px;">MAR · 393</div>
+          <div class="demo-bar"><div class="db-label"><span>Mujeres</span><span>60,1%</span></div><div class="db-track"><div class="db-fill" style="width:60%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>Hombres</span><span>39,9%</span></div><div class="db-track"><div class="db-fill green" style="width:40%"></div></div></div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin:14px 0 10px;">Top países</div>
+          <div class="demo-bar"><div class="db-label"><span>Costa Rica</span><span>277</span></div><div class="db-track"><div class="db-fill amber" style="width:100%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>Colombia</span><span>30</span></div><div class="db-track"><div class="db-fill amber" style="width:10.8%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>EE.UU.</span><span>27</span></div><div class="db-track"><div class="db-fill amber" style="width:9.7%"></div></div></div>
+          <div style="font-size:11px;color:#2a7d4f;margin-top:10px;">Pico: 15:00–20:00 · Audiencia femenina crece</div>
+        </div>
+
+        <!-- Abril -->
+        <div>
+          <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;opacity:.35;margin-bottom:10px;border-bottom:2px solid rgba(26,43,94,.1);padding-bottom:6px;">ABR · 353</div>
+          <div class="demo-bar"><div class="db-label"><span>M</span><span>61%</span></div><div class="db-track"><div class="db-fill" style="width:61%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>H</span><span>39%</span></div><div class="db-track"><div class="db-fill green" style="width:39%"></div></div></div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin:8px 0 6px;">Países</div>
+          <div class="demo-bar"><div class="db-label"><span>CR</span><span>274</span></div><div class="db-track"><div class="db-fill amber" style="width:100%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>CO</span><span>20</span></div><div class="db-track"><div class="db-fill amber" style="width:7.3%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>USA</span><span>7</span></div><div class="db-track"><div class="db-fill amber" style="width:2.5%"></div></div></div>
+          <div style="font-size:10px;color:#2a7d4f;margin-top:6px;">24–29 · 15–20h</div>
+        </div>
+
+        <!-- Mayo -->
+        <div>
+          <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;opacity:.35;margin-bottom:10px;border-bottom:2px solid rgba(26,43,94,.1);padding-bottom:6px;">MAY · 528</div>
+          <div class="demo-bar"><div class="db-label"><span>M</span><span>52%</span></div><div class="db-track"><div class="db-fill" style="width:52%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>H</span><span>48%</span></div><div class="db-track"><div class="db-fill green" style="width:48%"></div></div></div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin:8px 0 6px;">Países</div>
+          <div class="demo-bar"><div class="db-label"><span>CR</span><span>441</span></div><div class="db-track"><div class="db-fill amber" style="width:100%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>CO</span><span>37</span></div><div class="db-track"><div class="db-fill amber" style="width:8.4%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>CL</span><span>9</span></div><div class="db-track"><div class="db-fill amber" style="width:2.0%"></div></div></div>
+          <div style="font-size:10px;color:#c97b2a;margin-top:6px;"><strong>30–35</strong> · 15–20h</div>
+        </div>
+
+        <!-- Junio -->
+        <div>
+          <div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;opacity:.35;margin-bottom:14px;border-bottom:2px solid rgba(201,123,42,.3);padding-bottom:8px;">JUN · 531 ✓</div>
+          <div class="demo-bar"><div class="db-label"><span>Mujeres</span><span>51,2%</span></div><div class="db-track"><div class="db-fill" style="width:51%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>Hombres</span><span>48,8%</span></div><div class="db-track"><div class="db-fill green" style="width:49%"></div></div></div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin:14px 0 10px;">Top países</div>
+          <div class="demo-bar"><div class="db-label"><span>Costa Rica</span><span>421</span></div><div class="db-track"><div class="db-fill amber" style="width:100%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>Colombia</span><span>52</span></div><div class="db-track"><div class="db-fill amber" style="width:12.3%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>USA</span><span>13</span></div><div class="db-track"><div class="db-fill amber" style="width:3.1%"></div></div></div>
+          <div class="demo-bar"><div class="db-label"><span>Paraguay</span><span>9</span></div><div class="db-track"><div class="db-fill amber" style="width:2.1%"></div></div></div>
+          <div style="font-size:11px;color:#c97b2a;margin-top:10px;">Pico: 15:00–20:00 · Edad: 24–29 años</div>
+        </div>
+
+      </div>
+
+      <!-- Trend insight -->
+      <div style="margin-top:20px;background:#f0ece4;border-radius:8px;padding:14px 18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+        <div><span style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.4;">Tendencia género</span><br><span style="font-size:13px;margin-top:4px;display:block;">La audiencia femenina creció de 50% → 57% → <strong>60%</strong>. El perfil del visitante se consolida como mujer joven de 24–29 años.</span></div>
+        <div><span style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.4;">Tendencia origen</span><br><span style="font-size:13px;margin-top:4px;display:block;">Colombia se mantiene como segundo país en visitantes internacionales. EE.UU. también crece. El local atrae turismo.</span></div>
+        <div><span style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.4;">Junio · Récord histórico</span><br><span style="font-size:13px;margin-top:4px;display:block;">1.057 conexiones — máximo del año. 490 nuevos clientes en un mes. Colombia se consolida como 2do origen con 52 visitantes internacionales.</span></div>
+      </div>
+    </div>
+
+    <!-- Email / Activación -->
+    <div class="fidel-section">
+      <h3>Activaciones del canal WiFi · Fiwex</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-bottom:12px;">Flyers WiFi · Junio 2026 (2 activos)</div>
+          <div class="krow k3" style="gap:10px;">
+            <div class="kcard up"><div class="kval" style="font-size:20px;">2.380</div><div class="klbl">Vistas totales</div><div class="kchg chg-up">Flyer 1: 1.314 · Flyer 2: 1.066</div></div>
+            <div class="kcard up"><div class="kval" style="font-size:20px;">1.250</div><div class="klbl">Vistas únicas</div><div class="kchg chg-up">702 + 548</div></div>
+            <div class="kcard"><div class="kval" style="font-size:20px;">51/49</div><div class="klbl">M/H flyer</div><div class="kchg chg-neu">Equitativo</div></div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-bottom:12px;">Felicitaciones de cumpleaños · evolución mensual (activado 25-Mar-2026)</div>
+          <table class="tbl" style="font-size:12px;margin-bottom:8px;">
+            <thead><tr><th>Mes</th><th>Enviados</th><th>Abiertos</th><th>Clicks</th><th>% Apertura</th></tr></thead>
+            <tbody>
+              <tr><td>Febrero</td><td>2</td><td>2</td><td>0</td><td>100%</td></tr>
+              <tr><td>Marzo</td><td>11</td><td>10</td><td>1</td><td>91%</td></tr>
+              <tr><td>Abril</td><td>51</td><td>38</td><td>2</td><td>75%</td></tr>
+              <tr><td>Mayo</td><td>90</td><td>54</td><td>0</td><td>60%</td></tr>
+              <tr style="background:rgba(42,125,79,0.08);font-weight:bold;"><td>Junio ✓</td><td>130</td><td>84</td><td>3</td><td style="color:#2a7d4f;">65%</td></tr>
+            </tbody>
+          </table>
+          <div style="font-size:12px;opacity:.6;">Total acumulado: 290 enviadas · 193 clientes felicitados · 6 clicks totales</div>
+          <div style="display:none;">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESUMEN Q2 ACUMULADO -->
+  <div id="fidel-resumen" class="pblock">
+    <div class="fidel-header" style="margin-bottom:18px;">
+      <div class="fh-brand">Passtastic · Resumen acumulado Q2</div>
+      <div class="fh-period">Marzo – Junio 2026</div>
+    </div>
+    <div style="background:rgba(201,123,42,0.10);border:1px solid rgba(201,123,42,0.25);border-radius:8px;padding:12px 18px;font-size:13px;color:#c97b2a;margin-bottom:20px;">
+      ✅ Q2 cerrado · 4 meses de programa · 259 miembros captados · 161 clientes recurrentes · tasa de retorno histórica 93,6%
+    </div>
+
+    <!-- KPIs acumulados -->
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px;">
+      <div style="background:#1a2b5e;color:#f0ece4;border-radius:8px;padding:16px;text-align:center;">
+        <div style="font-size:38px;font-weight:bold;color:#c97b2a;line-height:1;">259</div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;opacity:.55;margin-top:6px;">Miembros captados</div>
+        <div style="font-size:11px;color:#c97b2a;margin-top:6px;">Mar–Jun acumulado</div>
+      </div>
+      <div style="background:#1a2b5e;color:#f0ece4;border-radius:8px;padding:16px;text-align:center;">
+        <div style="font-size:38px;font-weight:bold;color:#2a7d4f;line-height:1;">161</div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;opacity:.55;margin-top:6px;">Clientes recurrentes</div>
+        <div style="font-size:11px;color:#2a7d4f;margin-top:6px;">62,2% del total</div>
+      </div>
+      <div style="background:#1a2b5e;color:#f0ece4;border-radius:8px;padding:16px;text-align:center;">
+        <div style="font-size:38px;font-weight:bold;color:#2a7d4f;line-height:1;">93,6%</div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;opacity:.55;margin-top:6px;">Retorno histórico</div>
+        <div style="font-size:11px;color:#2a7d4f;margin-top:6px;">Prom. 4 meses</div>
+      </div>
+      <div style="background:#1a2b5e;color:#f0ece4;border-radius:8px;padding:16px;text-align:center;">
+        <div style="font-size:38px;font-weight:bold;color:#c97b2a;line-height:1;">268</div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;opacity:.55;margin-top:6px;">Cupones emitidos</div>
+        <div style="font-size:11px;color:#c97b2a;margin-top:6px;">16 expirados</div>
+      </div>
+      <div style="background:white;border-radius:8px;padding:16px;text-align:center;border-top:3px solid #c0392b;">
+        <div style="font-size:38px;font-weight:bold;color:#c0392b;line-height:1;">0</div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;opacity:.5;margin-top:6px;">Cupones canjeados</div>
+        <div style="font-size:11px;color:#c0392b;margin-top:6px;">de 268 emitidos</div>
+      </div>
+    </div>
+
+    <!-- Gráficos evolución -->
+    <div class="slabel">Evolución mensual · Marzo → Junio 2026</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+
+      <div class="fidel-section" style="padding:16px;">
+        <h3>Nuevos miembros por mes</h3>
+        <div style="height:160px;position:relative;"><canvas id="res-miembros"></canvas></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px;text-align:center;">
+          <div><div style="font-size:16px;font-weight:bold;color:#c97b2a;">41</div><div style="font-size:9px;opacity:.45;">Mar</div></div>
+          <div><div style="font-size:16px;font-weight:bold;color:#c97b2a;">50</div><div style="font-size:9px;opacity:.45;">Abr</div></div>
+          <div><div style="font-size:16px;font-weight:bold;color:#c97b2a;">92</div><div style="font-size:9px;opacity:.45;">May ★</div></div>
+          <div><div style="font-size:16px;font-weight:bold;color:#c97b2a;">70</div><div style="font-size:9px;opacity:.45;">Jun</div></div>
+        </div>
+      </div>
+
+      <div class="fidel-section" style="padding:16px;">
+        <h3>Clientes recurrentes por mes</h3>
+        <div style="height:160px;position:relative;"><canvas id="res-recurrentes"></canvas></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px;text-align:center;">
+          <div><div style="font-size:16px;font-weight:bold;color:#2a7d4f;">24</div><div style="font-size:9px;opacity:.45;">Mar</div></div>
+          <div><div style="font-size:16px;font-weight:bold;color:#2a7d4f;">37</div><div style="font-size:9px;opacity:.45;">Abr</div></div>
+          <div><div style="font-size:16px;font-weight:bold;color:#2a7d4f;">64</div><div style="font-size:9px;opacity:.45;">May</div></div>
+          <div><div style="font-size:16px;font-weight:bold;color:#2a7d4f;">78</div><div style="font-size:9px;opacity:.45;">Jun ★</div></div>
+        </div>
+      </div>
+
+      <div class="fidel-section" style="padding:16px;">
+        <h3>Tasa de retorno mensual (%)</h3>
+        <div style="height:160px;position:relative;"><canvas id="res-retorno"></canvas></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px;text-align:center;">
+          <div><div style="font-size:14px;font-weight:bold;color:#1a2b5e;">96,0%</div><div style="font-size:9px;opacity:.45;">Mar</div></div>
+          <div><div style="font-size:14px;font-weight:bold;color:#1a2b5e;">97,4%</div><div style="font-size:9px;opacity:.45;">Abr</div></div>
+          <div><div style="font-size:14px;font-weight:bold;color:#2a7d4f;">100%</div><div style="font-size:9px;opacity:.45;">May ★</div></div>
+          <div><div style="font-size:14px;font-weight:bold;color:#c0392b;">88,6%</div><div style="font-size:9px;opacity:.45;">Jun</div></div>
+        </div>
+      </div>
+
+      <div class="fidel-section" style="padding:16px;">
+        <h3>Cupones emitidos por mes</h3>
+        <div style="height:160px;position:relative;"><canvas id="res-cupones"></canvas></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px;text-align:center;">
+          <div><div style="font-size:16px;font-weight:bold;color:#c97b2a;">42</div><div style="font-size:9px;opacity:.45;">Mar</div></div>
+          <div><div style="font-size:16px;font-weight:bold;color:#c97b2a;">51</div><div style="font-size:9px;opacity:.45;">Abr</div></div>
+          <div><div style="font-size:16px;font-weight:bold;color:#c97b2a;">94</div><div style="font-size:9px;opacity:.45;">May ★</div></div>
+          <div><div style="font-size:16px;font-weight:bold;color:#c97b2a;">73</div><div style="font-size:9px;opacity:.45;">Jun</div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Insight clave -->
+    <div class="fidel-section" style="background:rgba(26,43,94,0.04);border-left:3px solid #1a2b5e;padding:16px 20px;">
+      <h3>Lectura del Q2</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;font-size:13px;line-height:1.7;">
+        <div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-bottom:8px;">Captación</div>
+          Mayo fue el pico de nuevos miembros (92). Junio bajó a 70 — normal post-pico — pero el acumulado de 259 es sólido para 4 meses de operación.
+        </div>
+        <div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-bottom:8px;">Retención</div>
+          Los recurrentes crecen <strong>mes a mes sin excepción</strong>: 24→37→64→78. Junio es récord de retorno (78) aunque entren menos nuevos — el programa fideliza.
+        </div>
+        <div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-bottom:8px;">Pendiente crítico</div>
+          <span style="color:#c0392b;font-weight:bold;">268 cupones emitidos · 0 canjeados.</span> Es la mayor palanca sin activar. Coordinar con Operaciones el flujo de canje es la prioridad del Q3.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════ CONCLUSIONES ═══════ -->
+<div id="view-conclusiones" class="view">
+
+  <div style="font-size:12px;opacity:.5;margin-bottom:18px;">Aprendizajes mensuales + plan de acción definido para el mes siguiente · tracking estratégico de ejecución</div>
+
+  <div class="tab-row" style="margin-bottom:24px;">
+    <button class="mpill active" onclick="setConclusionMonth('ene',this)">Enero</button>
+    <button class="mpill" onclick="setConclusionMonth('feb',this)">Febrero</button>
+    <button class="mpill" onclick="setConclusionMonth('mar',this)">Marzo</button>
+    <button class="mpill" onclick="setConclusionMonth('abr',this)">Abril</button>
+    <button class="mpill" onclick="setConclusionMonth('mayo',this)">Mayo</button>
+    <button id="mpill-junio" class="mpill" onclick="setConclusionMonth('junio',this)" style="border-color:rgba(26,43,94,.35);font-weight:bold;">Junio ✓</button>
+  </div>
+
+  <!-- ══ ENERO ══ -->
+  <div id="concl-ene" class="pblock active">
+    <div class="plan-intro" style="margin-bottom:20px;">
+      <div>
+        <div class="pi-title">Enero 2026 · Datos del mes</div>
+        <div class="pi-sub">Base de inicio del año</div>
+      </div>
+    </div>
+    <div class="krow k4">
+      <div class="kcard"><div class="kval">9.078</div><div class="klbl">Seguidores IG</div><div class="kchg chg-neu">Inicio de año</div></div>
+      <div class="kcard"><div class="kval">128K</div><div class="klbl">Views IG</div><div class="kchg chg-neu">—</div></div>
+      <div class="kcard"><div class="kval">1.347</div><div class="klbl">Interacciones IG</div><div class="kchg chg-neu">—</div></div>
+      <div class="kcard"><div class="kval">18.592</div><div class="klbl">Views TikTok</div><div class="kchg chg-neu">—</div></div>
+    </div>
+    <div class="krow k4" style="margin-top:10px;">
+      <div class="kcard"><div class="kval">₡687K</div><div class="klbl">Inversión pauta</div><div class="kchg chg-neu">CTR 1,96%</div></div>
+      <div class="kcard"><div class="kval">84</div><div class="klbl">Conexiones Fiwex</div><div class="kchg chg-neu">Inicio del programa</div></div>
+      <div class="kcard"><div class="kval">—</div><div class="klbl">Passtastic</div><div class="kchg chg-neu">No lanzado aún</div></div>
+      <div class="kcard"><div class="kval">73K</div><div class="klbl">Reach IG</div><div class="kchg chg-neu">—</div></div>
+    </div>
+  </div>
+
+  <!-- ══ FEBRERO ══ -->
+  <div id="concl-feb" class="pblock">
+    <div class="plan-intro" style="margin-bottom:20px;">
+      <div>
+        <div class="pi-title">Febrero 2026 · Datos del mes</div>
+        <div class="pi-sub">—</div>
+      </div>
+    </div>
+    <div class="krow k4">
+      <div class="kcard up"><div class="kval">9.471</div><div class="klbl">Seguidores IG</div><div class="kchg chg-up">+393 nuevos</div></div>
+      <div class="kcard up"><div class="kval">178K</div><div class="klbl">Views IG</div><div class="kchg chg-up">+39,4% vs enero</div></div>
+      <div class="kcard up"><div class="kval">2.710</div><div class="klbl">Interacciones IG</div><div class="kchg chg-up">+101% vs enero</div></div>
+      <div class="kcard down"><div class="kval">9.342</div><div class="klbl">Views TikTok</div><div class="kchg chg-down">-49,8% vs enero</div></div>
+    </div>
+    <div class="krow k4" style="margin-top:10px;">
+      <div class="kcard down"><div class="kval">₡158K</div><div class="klbl">Inversión pauta</div><div class="kchg chg-down">CTR 0,69%</div></div>
+      <div class="kcard up"><div class="kval">523</div><div class="klbl">Conexiones Fiwex</div><div class="kchg chg-up">+523% vs enero</div></div>
+      <div class="kcard"><div class="kval">—</div><div class="klbl">Passtastic</div><div class="kchg chg-neu">No lanzado aún</div></div>
+      <div class="kcard warn"><div class="kval">71K</div><div class="klbl">Reach IG</div><div class="kchg chg-warn">-2% vs enero</div></div>
+    </div>
+  </div>
+
+  <!-- ══ MARZO ══ -->
+  <div id="concl-mar" class="pblock">
+    <div class="plan-intro" style="margin-bottom:20px;">
+      <div>
+        <div class="pi-title">Marzo 2026 · Datos del mes</div>
+        <div class="pi-sub">Viral en TikTok · Lanzamiento Passtastic</div>
+      </div>
+    </div>
+    <div class="krow k4">
+      <div class="kcard up"><div class="kval">10.462</div><div class="klbl">Seguidores IG</div><div class="kchg chg-up">+991 nuevos</div></div>
+      <div class="kcard up"><div class="kval">228K</div><div class="klbl">Views IG</div><div class="kchg chg-up">+28,1% vs febrero</div></div>
+      <div class="kcard up"><div class="kval">4.300</div><div class="klbl">Interacciones IG</div><div class="kchg chg-up">+58,7% — récord del año</div></div>
+      <div class="kcard up"><div class="kval">65.243</div><div class="klbl">Views TikTok</div><div class="kchg chg-up">+598% · viral</div></div>
+    </div>
+    <div class="krow k4" style="margin-top:10px;">
+      <div class="kcard up"><div class="kval">₡867K</div><div class="klbl">Inversión pauta</div><div class="kchg chg-up">CTR 2,20%</div></div>
+      <div class="kcard up"><div class="kval">615</div><div class="klbl">Conexiones Fiwex</div><div class="kchg chg-up">+17% vs febrero</div></div>
+      <div class="kcard up"><div class="kval">41</div><div class="klbl">Miembros Passtastic</div><div class="kchg chg-up">Lanzamiento · 96% retorno</div></div>
+      <div class="kcard down"><div class="kval">65K</div><div class="klbl">Reach IG</div><div class="kchg chg-down">-8,4% vs febrero</div></div>
+    </div>
+  </div>
+
+  <!-- ══ ABRIL ══ -->
+  <div id="concl-abr" class="pblock">
+    <div class="plan-intro" style="margin-bottom:20px;">
+      <div>
+        <div class="pi-title">Abril 2026 · Datos del mes</div>
+        <div class="pi-sub">Meta anual de seguidores alcanzada</div>
+      </div>
+    </div>
+    <div class="krow k4">
+      <div class="kcard up"><div class="kval">11.089</div><div class="klbl">Seguidores · META ✓</div><div class="kchg chg-up">+627 nuevos</div></div>
+      <div class="kcard up"><div class="kval">301K</div><div class="klbl">Views IG</div><div class="kchg chg-up">+31,9% vs marzo</div></div>
+      <div class="kcard down"><div class="kval">2.755</div><div class="klbl">Interacciones IG</div><div class="kchg chg-down">-35,9% vs marzo</div></div>
+      <div class="kcard down"><div class="kval">57.634</div><div class="klbl">Views TikTok</div><div class="kchg chg-down">-11,7% vs marzo</div></div>
+    </div>
+    <div class="krow k4" style="margin-top:10px;">
+      <div class="kcard down"><div class="kval">₡1,14M</div><div class="klbl">Inversión pauta</div><div class="kchg chg-down">CTR 0,37% · mínimo histórico</div></div>
+      <div class="kcard up"><div class="kval">930</div><div class="klbl">Conexiones Fiwex</div><div class="kchg chg-up">+51% vs marzo</div></div>
+      <div class="kcard up"><div class="kval">50</div><div class="klbl">Miembros Passtastic</div><div class="kchg chg-up">+22% · 97,4% retorno</div></div>
+      <div class="kcard up"><div class="kval">119K</div><div class="klbl">Reach IG</div><div class="kchg chg-up">+82% vs marzo</div></div>
+    </div>
+  </div>
+
+  <!-- ══ MAYO ══ -->
+  <div id="concl-mayo" class="pblock">
+    <div class="plan-intro" style="margin-bottom:20px;">
+      <div>
+        <div class="pi-title">Mayo 2026 · Resultados + Aprendizajes</div>
+        <div class="pi-sub">Interacciones se recuperan · 99,5% meta anual · Views estables</div>
+      </div>
+      <div style="text-align:right;font-size:10px;opacity:.5;letter-spacing:2px;text-transform:uppercase;">→ Plan para Junio</div>
+    </div>
+    <div class="krow k4" style="margin-bottom:18px;">
+      <div class="kcard up"><div class="kval">11.934</div><div class="klbl">Seguidores · mayo</div><div class="kchg chg-up">+845 nuevos · 99,5% meta 12K</div></div>
+      <div class="kcard up"><div class="kval">307K</div><div class="klbl">Views IG</div><div class="kchg chg-up">+2,1% vs abril · tendencia estable</div></div>
+      <div class="kcard up"><div class="kval">3.617</div><div class="klbl">Interacciones</div><div class="kchg chg-up">+31,3% vs abril · fuerte rebote</div></div>
+      <div class="kcard warn"><div class="kval">90.521</div><div class="klbl">Accounts Reached</div><div class="kchg chg-warn">-24,2% vs abril · post-boost</div></div>
+    </div>
+    <div class="krow k4" style="margin-bottom:14px;">
+      <div class="kcard up"><div class="kval">92</div><div class="klbl">Nuevos miembros Passtastic</div><div class="kchg chg-up">+84% vs abril · 100% retorno</div></div>
+      <div class="kcard warn"><div class="kval">₡721K</div><div class="klbl">Inversión pauta</div><div class="kchg chg-warn">9 campañas · CPC ₡257 prom.</div></div>
+      <div class="kcard up"><div class="kval">528</div><div class="klbl">Clientes DB Fiwex</div><div class="kchg chg-up">+50% vs abril</div></div>
+      <div class="kcard down"><div class="kval">0</div><div class="klbl">Posts TikTok</div><div class="kchg chg-down">Mes inactivo</div></div>
+    </div>
+    <div style="background:rgba(26,43,94,0.05);border-radius:10px;padding:16px 20px;font-size:13px;line-height:1.8;margin-bottom:20px;">
+      <strong>Pauta mayo:</strong> "Velo Lanzamiento" fue la campaña más eficiente (CTR 7,73%, CPC ₡108) — generó el 52,8% de todos los clics. "Colores de Comida" tuvo CTR 0,06% y CPC ₡2.394. La diferencia entre una campaña bien elegida y una mal elegida es enorme.
+    </div>
+
+    <div style="border-left:3px solid #c97b2a;padding:14px 20px;background:white;border-radius:0 12px 12px 0;box-shadow:0 2px 12px rgba(26,43,94,.06);margin-bottom:8px;">
+      <div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;opacity:.4;margin-bottom:12px;">Plan propuesto → Junio 2026</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div>
+          <div style="font-size:11px;font-weight:bold;margin-bottom:6px;">📸 Instagram</div>
+          <div style="font-size:12px;opacity:.7;line-height:1.6;">Mantener flujo de posteo + UGC + aumentar posts pauteados desde Ads Manager (meta: llegar a 12.000 seguidores)</div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:bold;margin-bottom:6px;">🎵 TikTok</div>
+          <div style="font-size:12px;opacity:.7;line-height:1.6;">Reactivar canal inactivo: 2 posts/semana (carrusel + Reel), peso en formato video</div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:bold;margin-bottom:6px;">☕ Passtastic</div>
+          <div style="font-size:12px;opacity:.7;line-height:1.6;">1) Ops define flujo de canje en caja · 2) Email segmentado por fases de puntos (186 miembros)</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;text-align:right;">
+        <button onclick="document.querySelectorAll('#view-conclusiones .mpill').forEach(b=>b.classList.remove('active'));document.querySelectorAll('#view-conclusiones .pblock').forEach(b=>b.classList.remove('active'));document.getElementById('concl-junio').classList.add('active');document.getElementById('mpill-junio').classList.add('active');" style="background:#1a2b5e;color:#f0ece4;border:none;border-radius:8px;padding:8px 18px;font-size:11px;letter-spacing:1px;cursor:pointer;">Ver plan completo →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ JUNIO 2026 · RESULTADOS ══ -->
+  <div id="concl-junio" class="pblock">
+    <div class="plan-intro" style="margin-bottom:20px;">
+      <div><div class="pi-title">Junio 2026 · Resultados · Cierre Q2</div>
+      <div class="pi-sub">Meta 12K superada · TikTok reactivado (235K views) · Récord WiFi: 1.057 conexiones</div></div>
+    </div>
+    <div class="krow k4" style="margin-bottom:18px;">
+      <div class="kcard up"><div class="kval">12.443</div><div class="klbl">Seguidores IG · META 12K ✓</div><div class="kchg chg-up">+500 netos · 648 follows · 148 unfollows ✓</div></div>
+      <div class="kcard up"><div class="kval">414K</div><div class="klbl">Views IG · récord</div><div class="kchg chg-up">+34,5% vs mayo</div></div>
+      <div class="kcard up"><div class="kval">235K</div><div class="klbl">TikTok Views</div><div class="kchg chg-up">Canal reactivado · 3 campañas</div></div>
+      <div class="kcard up"><div class="kval">1.057</div><div class="klbl">Conexiones WiFi (Fiweex)</div><div class="kchg chg-up">531 únicos · 490 nuevos · récord</div></div>
+    </div>
+    <div class="krow k4" style="margin-bottom:14px;">
+      <div class="kcard up"><div class="kval">3.997</div><div class="klbl">Interacciones IG</div><div class="kchg chg-up">+10,5% vs mayo · 30% desde ads</div></div>
+      <div class="kcard warn"><div class="kval">₡1,28M</div><div class="klbl">Inversión pauta</div><div class="kchg chg-warn">8 campañas · tazas ceramica top</div></div>
+      <div class="kcard warn"><div class="kval">1,1s</div><div class="klbl">TikTok avg play</div><div class="kchg chg-warn">impact 2 = 2,0s · mejor retención</div></div>
+      <div class="kcard up"><div class="kval">64,6%</div><div class="klbl">Apertura cumpleaños Fiweex</div><div class="kchg chg-up">84/130 abiertos</div></div>
+    </div>
+    <div style="background:rgba(26,43,94,0.05);border-radius:10px;padding:16px 20px;font-size:13px;line-height:1.9;margin-bottom:14px;">
+      <strong>Pauta Meta:</strong> "tazas ceramica" (video + estático) → 1.462 LP visits, CPC ₡370. "El espacio que ya..." → 687 visitas al perfil, ₡225.<br>
+      <strong>TikTok:</strong> flatwhite (149K impr · 1,1s avg), impact (77K · 0,9s), impact 2 (11K · 2,0s, mejor retención). Total: 235K video views, 110K alcance.<br>
+      <strong>Fiweex WiFi:</strong> 1.057 conexiones (máximo del año), 531 únicos, 490 nuevos. Pico: 15–20h. Demografía: 51% mujeres, edad 24–29, Costa Rica 79%, Colombia 10%. 2 flyers: 2.380 vistas · 64,6% apertura en cumpleaños.
+    </div>
+    <div style="border-left:3px solid #2a7d4f;padding:14px 20px;background:white;border-radius:0 12px 12px 0;box-shadow:0 2px 12px rgba(26,43,94,.06);">
+      <div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;opacity:.4;margin-bottom:12px;">Prioridades → H2 (Jul–Dic)</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div><div style="font-size:11px;font-weight:bold;margin-bottom:6px;">📸 Instagram</div><div style="font-size:12px;opacity:.7;line-height:1.6;">Reducir dependencia de ads · meta 15K seguidores · ≥3.500 int/mes</div></div>
+        <div><div style="font-size:11px;font-weight:bold;margin-bottom:6px;">🎵 TikTok</div><div style="font-size:12px;opacity:.7;line-height:1.6;">Mantener ritmo · escalar impact 2 (mejor retención) · meta avg play &gt;3s</div></div>
+        <div><div style="font-size:11px;font-weight:bold;margin-bottom:6px;">📡 Fiweex</div><div style="font-size:12px;opacity:.7;line-height:1.6;">Conectar los 490 nuevos de junio con Passtastic · activar flujo de canje con Operaciones</div></div>
+      </div>
+    </div>
+  </div><!-- /concl-junio pblock -->
+</div><!-- /view-conclusiones -->
+
+<footer>Libertario Coffee Co. & Roasters · Costa Rica · Ene–Jun 2026</footer>
+</div>
+
+<script>
+/* ─── DATA ─── */
+const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio'];
+const monthIdx = { ene:0, feb:1, mar:2, abr:3, may:4, jun:5 };
+
+const igKPI = {
+  ene:[
+    {v:'9.078',   l:'Seguidores',      c:'Inicio de año',               cls:'',     cc:'chg-neu'},
+    {v:'128.020', l:'Views',            c:'46,9% desde pauta',           cls:'',     cc:'chg-neu'},
+    {v:'73.053',  l:'Accounts Reached', c:'+35,6% vs diciembre',         cls:'up',   cc:'chg-up'},
+    {v:'1.347',   l:'Interacciones',    c:'~1,05% eng. rate',            cls:'',     cc:'chg-neu'},
+  ],
+  feb:[
+    {v:'9.471',   l:'Seguidores',      c:'+393 nuevos (+4,3%)',          cls:'up',   cc:'chg-up'},
+    {v:'178.418', l:'Views',            c:'+39,4% vs enero',             cls:'up',   cc:'chg-up'},
+    {v:'71.585',  l:'Accounts Reached', c:'-2,0% vs enero',              cls:'warn', cc:'chg-warn'},
+    {v:'2.710',   l:'Interacciones',    c:'+101,2% vs enero',            cls:'up',   cc:'chg-up'},
+  ],
+  mar:[
+    {v:'10.462',  l:'Seguidores',      c:'+991 nuevos (+10,5%)',         cls:'up',   cc:'chg-up'},
+    {v:'228.534', l:'Views',            c:'+28,1% vs febrero',           cls:'up',   cc:'chg-up'},
+    {v:'65.544',  l:'Accounts Reached', c:'-8,4% vs feb · 3 meses baja', cls:'down', cc:'chg-down'},
+    {v:'4.300',   l:'Interacciones',    c:'+58,7% vs febrero',           cls:'up',   cc:'chg-up'},
+  ],
+  abr:[
+    {v:'11.089',  l:'Seguidores',      c:'+627 nuevos (+6,0%) · META ANUAL',cls:'up',cc:'chg-up'},
+    {v:'301.546', l:'Views',            c:'+31,9% vs marzo',             cls:'up',   cc:'chg-up'},
+    {v:'119.478', l:'Accounts Reached', c:'+82,3% vs marzo · gran rebote',cls:'up',  cc:'chg-up'},
+    {v:'2.755',   l:'Interacciones',    c:'-35,9% vs marzo · bajó',      cls:'down', cc:'chg-down'},
+  ],
+  may:[
+    {v:'11.934',  l:'Seguidores',      c:'+845 nuevos (+7,6%) · 99,5% meta junio 12K',cls:'up',cc:'chg-up'},
+    {v:'307.807', l:'Views',            c:'+2,1% vs abril · tendencia estable',     cls:'up',   cc:'chg-up'},
+    {v:'90.521',  l:'Accounts Reached', c:'-24,2% vs abril · baja post-boost',      cls:'down', cc:'chg-down'},
+    {v:'3.617',   l:'Interacciones',    c:'+31,3% vs abril · fuerte recuperación',  cls:'up',   cc:'chg-up'},
+  ],
+  jun:[
+    {v:'12.443',  l:'Seguidores',       c:'+500 netos (+4,2%) · META 12K ✓ superada · 648 follows · 148 unfollows',           cls:'up',   cc:'chg-up'},
+    {v:'414.136', l:'Views',             c:'+34,5% vs mayo · 67,3% desde ads · récord', cls:'up',   cc:'chg-up'},
+    {v:'126.010', l:'Accounts Reached',  c:'+39,2% vs mayo',                             cls:'up',   cc:'chg-up'},
+    {v:'3.997',   l:'Interacciones',     c:'+10,5% vs mayo · 30,1% desde ads · Posts 43% / Reels 31,6% / Stories 25,3%', cls:'up',   cc:'chg-up'},
+  ]
+};
+
+const pKPI = {
+  ene:[
+    {v:'$687.926',l:'Inversión COP',    c:'Mes irregular',               cls:'warn', cc:'chg-warn'},
+    {v:'378.424', l:'Impresiones',      c:'Mayor volumen del trimestre',  cls:'up',   cc:'chg-up'},
+    {v:'2.192',   l:'Clics',            c:'CTR: 1,96%',                  cls:'',     cc:'chg-neu'},
+    {v:'8',       l:'Campañas activas', c:'En meta',                     cls:'up',   cc:'chg-up'},
+  ],
+  feb:[
+    {v:'$158.710',l:'Inversión COP',    c:'-76,9% vs enero · mínimo Q1', cls:'warn', cc:'chg-warn'},
+    {v:'246.321', l:'Impresiones',      c:'-34,9% vs enero',             cls:'down', cc:'chg-down'},
+    {v:'1.299',   l:'Clics',            c:'CTR: 0,69% — peor del trim.', cls:'down', cc:'chg-down'},
+    {v:'10',      l:'Campañas activas', c:'Máximo del trimestre',        cls:'up',   cc:'chg-up'},
+  ],
+  mar:[
+    {v:'$867.607',l:'Inversión COP',    c:'+446,6% vs febrero',          cls:'warn', cc:'chg-warn'},
+    {v:'138.853', l:'Impresiones',      c:'-43,6% vs feb (más enfocado)', cls:'warn', cc:'chg-warn'},
+    {v:'2.725',   l:'Clics',            c:'CTR: 2,20% — mejor del trim.', cls:'up',  cc:'chg-up'},
+    {v:'$340',    l:'CPC (COP)',         c:'Sobre meta de 250–300',       cls:'down', cc:'chg-down'},
+  ],
+  abr:[
+    {v:'$1.139.736',l:'Inversión COP',  c:'+31,4% vs marzo · campañas de alcance',cls:'warn',cc:'chg-warn'},
+    {v:'520.973', l:'Impresiones',      c:'+275% vs marzo · gran escala', cls:'up',  cc:'chg-up'},
+    {v:'1.920',   l:'Clics',            c:'CTR 0,37% · foco en alcance', cls:'warn', cc:'chg-warn'},
+    {v:'$594',    l:'CPC (COP)',         c:'+74,7% vs marzo · optimizar', cls:'down', cc:'chg-down'},
+  ],
+  may:[
+    {v:'~$721K',  l:'Inversión COP',    c:'9 campañas · "Velo Lanzamiento" top',  cls:'warn', cc:'chg-warn'},
+    {v:'314.622', l:'Impresiones',       c:'-39,6% vs abril · menos volumen bruto', cls:'warn', cc:'chg-warn'},
+    {v:'2.804',   l:'Clics enlace',      c:'CTR 0,89% · recuperación vs abril 0,37%', cls:'up', cc:'chg-up'},
+    {v:'$257',    l:'CPC prom. (COP)',   c:'-56,7% vs abril · mejor CPC del año', cls:'up',   cc:'chg-up'},
+  ],
+  jun:[
+    {v:'₡1,28M',   l:'Inversión COP',     c:'8 campañas · tazas ceramica top LP',         cls:'warn', cc:'chg-warn'},
+    {v:'681.075',  l:'Impresiones',        c:'+116% vs mayo · gran escala',                 cls:'up',   cc:'chg-up'},
+    {v:'1.462',    l:'Clics LP destino',   c:'tazas ceramica · CTR 1,06% prom.',           cls:'warn', cc:'chg-warn'},
+    {v:'₡370',     l:'CPC LP prom.',       c:'-43% vs mayo · segunda mejor cifra del año', cls:'up',   cc:'chg-up'},
+  ]
+};
+
+const ttKPI = {
+  ene:[
+    {v:'18.592',l:'Views',              c:'Mes de arranque',             cls:'',     cc:'chg-neu'},
+    {v:'580',   l:'Likes',              c:'—',                           cls:'',     cc:'chg-neu'},
+    {v:'+87',   l:'Seguidores nuevos',  c:'—',                           cls:'',     cc:'chg-neu'},
+    {v:'5',     l:'Shares',             c:'Bajo — área de mejora',       cls:'warn', cc:'chg-warn'},
+  ],
+  feb:[
+    {v:'9.342', l:'Views',              c:'-49,8% vs enero',             cls:'down', cc:'chg-down'},
+    {v:'533',   l:'Likes',              c:'-8,1% vs enero',              cls:'down', cc:'chg-down'},
+    {v:'+52',   l:'Seguidores nuevos',  c:'-40,2% vs enero',             cls:'down', cc:'chg-down'},
+    {v:'20',    l:'Shares',             c:'+300% vs enero',              cls:'up',   cc:'chg-up'},
+  ],
+  mar:[
+    {v:'65.243',l:'Views',              c:'+598,5% vs febrero',          cls:'up',   cc:'chg-up'},
+    {v:'1.905', l:'Likes',              c:'+257,4% vs febrero',          cls:'up',   cc:'chg-up'},
+    {v:'+416',  l:'Seguidores nuevos',  c:'+700% vs febrero',            cls:'up',   cc:'chg-up'},
+    {v:'18',    l:'Shares',             c:'-10% vs feb · bajo',          cls:'warn', cc:'chg-warn'},
+  ],
+  abr:[
+    {v:'57.634', l:'Views (orgánico)',   c:'-11,7% vs marzo · 58% fue tail del viral de mar', cls:'down', cc:'chg-down'},
+    {v:'+282',   l:'Seguidores nuevos',  c:'-32% vs marzo · sin nuevo viral',                 cls:'warn', cc:'chg-warn'},
+    {v:'524',    l:'Likes (orgánico)',   c:'-72,5% vs marzo · gran caída',                    cls:'down', cc:'chg-down'},
+    {v:'48.656', l:'Views TikTok Ads',  c:'Punk + TIMO · 325 destination clicks',            cls:'up',   cc:'chg-up'},
+  ],
+  may:[
+    {v:'26.243', l:'Views',             c:'Sin posts nuevos · solo cola de contenido anterior', cls:'down', cc:'chg-down'},
+    {v:'+1',     l:'Seguidores netos',  c:'12 nuevos · 11 bajas · canal inactivo',             cls:'down', cc:'chg-down'},
+    {v:'888',    l:'Likes',             c:'Mayormente 1–7 mayo · luego cayó a 0',             cls:'warn', cc:'chg-warn'},
+    {v:'0',      l:'Posts publicados',  c:'Mayo completo sin publicaciones',                  cls:'down', cc:'chg-down'},
+  ],
+  jun:[
+    {v:'235.114', l:'Video Views',       c:'+799% vs mayo · canal reactivado',                  cls:'up',   cc:'chg-up'},
+    {v:'110.884', l:'Alcance único',     c:'flatwhite 148K · impact 77K · impact 2 11K',        cls:'up',   cc:'chg-up'},
+    {v:'1,1s',    l:'Avg. play time',    c:'impact 2 = 2,0s mejor retención',                   cls:'warn', cc:'chg-warn'},
+    {v:'3',       l:'Campañas activas',  c:'flatwhite / impact / impact 2 · reactivado ✓',      cls:'up',   cc:'chg-up'},
+  ]
+};
+
+const topContent = {
+  ig: {
+    ene:[
+      {tipo:'Reel · #1',badge:'tc-reel',desc:'Lo cotidiano, vivido con propósito.',url:'https://www.instagram.com/reel/DTsi8QOjYun/',stat1:{v:'18.854',l:'Views'},stat2:{v:'144',l:'Likes'},stat3:{v:'14',l:'Saves'}},
+      {tipo:'Reel · #2',badge:'tc-reel',desc:'Por momentos que conectan.',url:'https://www.instagram.com/reel/DUJAf53DRmo/',stat1:{v:'17.408',l:'Views'},stat2:{v:'110',l:'Likes'},stat3:{v:'21',l:'Saves'}},
+      {tipo:'Reel · #3',badge:'tc-reel',desc:'Para los que saben que un café muy especial cambia el día.',url:'https://www.instagram.com/reel/DTJA1gbD5F4/',stat1:{v:'10.675',l:'Views'},stat2:{v:'114',l:'Likes'},stat3:{v:'9',l:'Saves'}},
+    ],
+    feb:[
+      {tipo:'Reel · #1',badge:'tc-reel',desc:'El detalle también es parte del ritual.',url:'https://www.instagram.com/reel/DVBkgJBjbD-/',stat1:{v:'27.468',l:'Views'},stat2:{v:'513',l:'Likes'},stat3:{v:'74',l:'Saves'}},
+      {tipo:'Reel · #2',badge:'tc-reel',desc:'El café es nuestra brújula. Nos recuerda elegir con intención.',url:'https://www.instagram.com/reel/DU6YdCqigwk/',stat1:{v:'16.573',l:'Views'},stat2:{v:'94',l:'Likes'},stat3:{v:'12',l:'Saves'}},
+      {tipo:'Reel · #3',badge:'tc-reel',desc:'Nuestros BariRockStars saben qué café muy especial va con tu día.',url:'https://www.instagram.com/reel/DVJUj7ejRmI/',stat1:{v:'15.312',l:'Views'},stat2:{v:'131',l:'Likes'},stat3:{v:'18',l:'Saves'}},
+    ],
+    mar:[
+      {tipo:'Reel · #1',badge:'tc-reel',desc:'Explorar también es parte de nuestra brújula. Nuevos varietales.',url:'https://www.instagram.com/reel/DVjIXL8DQtW/',stat1:{v:'41.705',l:'Views'},stat2:{v:'257',l:'Likes'},stat3:{v:'36',l:'Saves'}},
+      {tipo:'Reel · #2',badge:'tc-reel',desc:'Cada café que elegimos tiene una razón de ser. Conocé los perfiles.',url:'https://www.instagram.com/reel/DWPSdfOiltg/',stat1:{v:'36.797',l:'Views'},stat2:{v:'446',l:'Likes'},stat3:{v:'36',l:'Saves'}},
+      {tipo:'Reel · #3',badge:'tc-reel',desc:'Cada método, cada varietal, una excusa nueva para descubrir algo distinto.',url:'https://www.instagram.com/reel/DWb9omPCld7/',stat1:{v:'29.902',l:'Views'},stat2:{v:'146',l:'Likes'},stat3:{v:'13',l:'Saves'}},
+    ],
+    abr:[
+      {tipo:'Post · #1',badge:'tc-reel',desc:'Publicación 17 de abril',url:'',stat1:{v:'204K',l:'Views'},stat2:{v:'—',l:'Likes'},stat3:{v:'—',l:'Saves'}},
+      {tipo:'Reel · #2',badge:'tc-reel',desc:'Publicación 6 de abril — BariRockStars',url:'',stat1:{v:'132K',l:'Views'},stat2:{v:'68',l:'Likes'},stat3:{v:'—',l:'Saves'}},
+      {tipo:'Post · #3',badge:'tc-reel',desc:'Publicación 13 de abril',url:'',stat1:{v:'63K',l:'Views'},stat2:{v:'—',l:'Likes'},stat3:{v:'—',l:'Saves'}},
+    ],
+    may:[
+      {tipo:'Reel · #1',badge:'tc-reel',desc:'Publicación 8 de mayo — mayor engagement del mes',url:'',stat1:{v:'—',l:'Views'},stat2:{v:'261',l:'Likes'},stat3:{v:'—',l:'Saves'}},
+      {tipo:'Reel · #2',badge:'tc-reel',desc:'Publicación 7 de mayo',url:'',stat1:{v:'—',l:'Views'},stat2:{v:'138',l:'Likes'},stat3:{v:'—',l:'Saves'}},
+      {tipo:'Reel · #3',badge:'tc-reel',desc:'Publicación 24 de mayo',url:'',stat1:{v:'—',l:'Views'},stat2:{v:'128',l:'Likes'},stat3:{v:'—',l:'Saves'}},
+    ],
+    jun:[
+      {tipo:'Reel · #1',badge:'tc-reel',desc:'PUNK — visual artwork editorial',url:'',stat1:{v:'87K',l:'Views'},stat2:{v:'—',l:'Likes'},stat3:{v:'—',l:'Saves'}},
+      {tipo:'Reel · #2',badge:'tc-reel',desc:'Waffle con frutos — lifestyle café',url:'',stat1:{v:'87K',l:'Views'},stat2:{v:'—',l:'Likes'},stat3:{v:'—',l:'Saves'}},
+      {tipo:'Reel · #3',badge:'tc-reel',desc:'Pour over en proceso',url:'',stat1:{v:'62K',l:'Views'},stat2:{v:'—',l:'Likes'},stat3:{v:'—',l:'Saves'}},
+    ]
+  }
+};
+
+/* ─── KPI RENDER ─── */
+function renderKPI(prefix, data) {
+  data.forEach((d,i) => {
+    document.getElementById(`${prefix}-k${i}`).className = 'kcard '+(d.cls||'');
+    document.getElementById(`${prefix}-k${i}v`).textContent = d.v;
+    document.getElementById(`${prefix}-k${i}l`).textContent = d.l;
+    const chg = document.getElementById(`${prefix}-k${i}c`);
+    chg.textContent = d.c; chg.className = 'kchg '+(d.cc||'');
+  });
+}
+
+function renderTopGrid(gridId, plat, m) {
+  const grid = document.getElementById(gridId);
+  if (!grid || !topContent[plat] || !topContent[plat][m]) return;
+  grid.innerHTML = topContent[plat][m].map(item => `
+    <div class="top-card">
+      <div class="tc-badge ${item.badge}">
+        <span>${item.tipo}</span>
+        ${item.url ? `<a href="${item.url}" target="_blank" style="color:inherit;opacity:.6;font-size:10px;letter-spacing:1px;">Ver post →</a>` : ''}
+      </div>
+      <div class="tc-body">
+        <div class="tc-desc">${item.desc}</div>
+        <div class="tc-stats">
+          <div class="tc-stat"><div class="tsv">${item.stat1.v}</div><div class="tsl">${item.stat1.l}</div></div>
+          <div class="tc-stat"><div class="tsv">${item.stat2.v}</div><div class="tsl">${item.stat2.l}</div></div>
+          <div class="tc-stat"><div class="tsv">${item.stat3.v}</div><div class="tsl">${item.stat3.l}</div></div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+/* ─── NAV ─── */
+const curMonth = { ig:'ene', p:'ene', tt:'ene' };
+
+function showView(id, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  btn.classList.add('active');
+  if (id==='trim') initTrimCharts();
+  if (id==='mensual') initMensualCharts();
+  if (id==='fidel') renderFidel(curFidelMonth);
+  if (id==='anual') initGoalDonuts();
+  if (id==='conclusiones') {} // static content
+}
+
+/* ─── GOAL DONUTS (Objetivos Anuales) ─── */
+function mkDonut(id, pct, clampTo100, color) {
+  const el = document.getElementById(id);
+  if (!el || inited.has(id)) return;
+  inited.add(id);
+  const val = clampTo100 ? Math.min(pct, 100) : pct;
+  new Chart(el, {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [val, 100 - val],
+        backgroundColor: [color, 'rgba(26,43,94,0.08)'],
+        borderWidth: 0,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      cutout: '72%',
+      plugins: { legend: { display: false }, tooltip: { enabled: false } }
+    }
+  });
+}
+
+function initGoalDonuts() {
+  // Instagram
+  mkDonut('goal-seg',    100, true,  '#2a7d4f');
+  mkDonut('goal-int',    100, true,  '#2a7d4f');
+  mkDonut('goal-reach',  78,  false, '#c97b2a');
+  mkDonut('goal-views',  59,  false, '#c97b2a');
+  // Pauta Meta (abril vs meta mensual)
+  mkDonut('goal-p-alc',  100, true,  '#2a7d4f');   // exceeded → cap at 100%
+  mkDonut('goal-p-clic', 59,  false, '#c97b2a');
+  mkDonut('goal-p-ctr',  18,  false, '#c0392b');
+  mkDonut('goal-p-cpc',  46,  false, '#c0392b');
+  // TikTok (acumulado vs meta anual)
+  mkDonut('goal-tt-views', 46, false, '#c97b2a');
+  mkDonut('goal-tt-likes', 37, false, '#c97b2a');
+  mkDonut('goal-tt-seg',   61, false, '#2a7d4f');
+  mkDonut('goal-tt-shr',   21, false, '#c0392b');
+}
+
+function showTrimTab(id, btn) {
+  document.querySelectorAll('#view-trim .pblock').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#view-trim .pill').forEach(b => b.classList.remove('active'));
+  document.getElementById('trim-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function showTab(prefix, id, btn) {
+  const scope = btn.closest('.view');
+  scope.querySelectorAll('.pblock').forEach(b => b.classList.remove('active'));
+  scope.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  document.getElementById(prefix+'-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function showMPlat(id, btn) {
+  document.querySelectorAll('#view-mensual .pblock').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#view-mensual .pill').forEach(b => b.classList.remove('active'));
+  document.getElementById('mp-'+id).classList.add('active');
+  btn.classList.add('active');
+  initMensualCharts();
+}
+
+function setMonth(plat, m, btn) {
+  curMonth[plat] = m;
+  btn.closest('.tab-row').querySelectorAll('.mpill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderKPI(plat, {ig:igKPI,p:pKPI,tt:ttKPI}[plat][m]);
+  highlightBar(plat, monthIdx[m]);
+  if (plat==='ig') renderTopGrid('ig-top-grid','ig',m);
+  if (plat==='p') {
+    const d = document.getElementById('p-may-detail');
+    if (d) d.style.display = m==='may' ? 'block' : 'none';
+  }
+}
+
+/* ─── CHARTS ─── */
+const NAV='#1a2b5e', GRN='#2a7d4f', AMB='#c97b2a';
+const inited = new Set();
+
+function barsRgba(hi, r, g, b, n) {
+  return Array.from({length: n||MONTHS.length}, (_,i) => `rgba(${r},${g},${b},${i===hi?1:0.25})`);
+}
+
+const baseOpts = {
+  responsive:true, maintainAspectRatio:false, animation:false,
+  plugins:{ legend:{display:false} },
+  scales:{
+    x:{ grid:{display:false}, ticks:{font:{size:10},color:NAV} },
+    y:{ grid:{color:'rgba(26,43,94,0.07)'}, ticks:{font:{size:10},color:NAV} }
+  }
+};
+
+function mkBar(id, data, hi, r, g, b, labels) {
+  const ctx = document.getElementById(id);
+  if (!ctx||inited.has(id)) return;
+  inited.add(id);
+  ctx._ch = new Chart(ctx, { type:'bar', data:{ labels: labels||MONTHS, datasets:[{ data, backgroundColor:barsRgba(hi,r,g,b), borderRadius:4, borderSkipped:false }] }, options:{...baseOpts} });
+}
+
+function mkLine(id, data, color) {
+  const ctx = document.getElementById(id);
+  if (!ctx||inited.has(id)) return;
+  inited.add(id);
+  ctx._ch = new Chart(ctx, { type:'line', data:{ labels:MONTHS, datasets:[{ data, borderColor:color, backgroundColor:color+'22', fill:true, tension:0.35, pointBackgroundColor:color, pointRadius:4 }] }, options:{...baseOpts} });
+}
+
+function mkGroupBar(id, ds1, ds2, l1, l2, c1, c2) {
+  const ctx = document.getElementById(id);
+  if (!ctx||inited.has(id)) return;
+  inited.add(id);
+  ctx._ch = new Chart(ctx, { type:'bar', data:{ labels:MONTHS, datasets:[{label:l1,data:ds1,backgroundColor:c1,borderRadius:3},{label:l2,data:ds2,backgroundColor:c2,borderRadius:3}] }, options:{...baseOpts, plugins:{legend:{display:true,labels:{font:{size:10},color:NAV,boxWidth:10}}}} });
+}
+
+function highlightBar(plat, hi) {
+  const map = {
+    ig: [['ig-views',26,125,79],['ig-int',26,43,94],['ig-seg',26,43,94]],
+    p:  [['p-inv',201,123,42],['p-alc',26,125,79],['p-clics',26,43,94]],
+    tt: [['tt-views',26,125,79],['tt-likes',26,43,94],['tt-seg',42,125,79]]
+  };
+  (map[plat]||[]).forEach(([id,r,g,b]) => {
+    const ctx = document.getElementById(id);
+    if (ctx&&ctx._ch) { ctx._ch.data.datasets[0].backgroundColor=barsRgba(hi,r,g,b); ctx._ch.update(); }
+  });
+}
+
+const Q1 = ['Enero','Febrero','Marzo'];
+function initTrimCharts() {
+  mkBar('trim-ig-views',[128020,178418,228534], 2, 26,125,79,  Q1);
+  mkBar('trim-ig-int',  [1347,2710,4300],       2, 26,43,94,   Q1);
+  mkBar('trim-tt-views',[18592,9342,65243],      2, 26,125,79,  Q1);
+  mkBar('trim-p-clics', [2192,1299,2725],        2, 201,123,42, Q1);
+}
+
+function initMensualCharts() {
+  const igHi=monthIdx[curMonth.ig], pHi=monthIdx[curMonth.p], ttHi=monthIdx[curMonth.tt];
+  mkBar('ig-views',[128020,178418,228534,301546,307807,414136],igHi,26,125,79);
+  mkBar('ig-int',  [1347,2710,4300,2755,3617,3997],        igHi,26,43,94);
+  mkLine('ig-reach',[73053,71585,65544,119478,90521,126010],  AMB);
+  mkBar('ig-seg',  [393,393,991,627,845,510],            igHi,26,43,94);
+  mkBar('p-inv',   [687926,158710,867607,1139736,721168,1289753],pHi,201,123,42);
+  mkBar('p-alc',   [274098,174682,101568,387982,226491,681075], pHi,26,125,79);
+  mkBar('p-clics', [2192,1299,2725,1920,2804,1462],         pHi,26,43,94);
+  mkLine('p-ctr',  [1.96,0.69,2.20,0.37,0.89,0.24],        GRN);
+  mkBar('tt-views',[18592,9342,65243,57634,26243,235114], ttHi,26,125,79);
+  mkBar('tt-likes',[580,533,1905,524,888,0],         ttHi,26,43,94);
+  mkBar('tt-seg',  [87,52,416,282,1,0],              ttHi,42,125,79);
+  mkGroupBar('tt-eng',[5,20,18,8,2,0],[5,7,11,1,2,0],'Shares','Comments','rgba(201,123,42,0.85)','rgba(26,43,94,0.5)');
+  renderKPI('ig',igKPI[curMonth.ig]);
+  renderKPI('p', pKPI[curMonth.p]);
+  renderKPI('tt',ttKPI[curMonth.tt]);
+  renderTopGrid('ig-top-grid','ig',curMonth.ig);
+}
+
+/* ─── FIDELIZACIÓN DATA ─── */
+const fidelData = {
+  mar: {
+    type: 'full',
+    periodo: 'Marzo 2026',
+    nota: '🚀 Primer mes del programa de fidelización Passtastic',
+    miembros:41, recurrentes:24, retorno:96.0,
+    cupones: { emitidos:42, canjeados:0, sinCanjear:30, expirados:10, pctExp:'23,8%', conversion:'57,1%', convertidos:24 },
+    visitas: { v1:1, v24:17, v5:7, total:25 },
+    demo: { muj:50, hom:50, topEdad:'24–29 años' }
+  },
+  abr: {
+    type: 'full',
+    periodo: 'Abril 2026',
+    nota: 'Segundo mes del programa',
+    miembros:50, recurrentes:37, retorno:97.4,
+    prevMiembros:41, prevRecurrentes:24, prevRetorno:96.0,
+    cupones: { emitidos:51, canjeados:0, sinCanjear:51, expirados:0, pctExp:'0%', conversion:'60,8%', convertidos:31 },
+    wifi: { semana7:140, promDiario:31, db:353, habituales:'23,7%' },
+    demo: { muj:61, hom:39, topEdad:'24–29 años',
+            edades:[['12–17','1,5%',1.5],['18–23','19,5%',19.5],['24–29','24,3%',24.3],['30–35','24,3%',24.3],['36–41','11,6%',11.6]],
+            ig: { muj:65.4, hom:34.6,
+                  edadesIG:[['18–24','4,7%',4.7],['25–34','31,1%',31.1],['35–44','40,4%',40.4],['45–54','17,6%',17.6],['55+','6,2%',6.2]],
+                  ciudades:[['San José','13,2%',100],['La Unión, Cartago','4,7%',35],['Cartago','3,5%',26],['Curridabat','2,6%',19]] } },
+    dispositivos: [{v:'252',l:'Apple',p:'71%'},{v:'57',l:'Windows',p:'16%'},{v:'44',l:'Android',p:'12%'}]
+  },
+  may: {
+    type: 'full',
+    periodo: 'Mayo 2026',
+    nota: '📈 Tercer mes completo · Retorno al 100% · 186 miembros acumulados',
+    miembros:92, recurrentes:64, retorno:100.0,
+    prevMiembros:50, prevRecurrentes:37, prevRetorno:97.4,
+    cupones: { emitidos:94, canjeados:0, sinCanjear:91, expirados:0, pctExp:'0%', conversion:'55,3%', convertidos:52 },
+    wifi: { semana7:'—', promDiario:33, db:528, habituales:'—' },
+    demo: { muj:52, hom:48, topEdad:'30–35 años',
+            edades:[['12–17','0,97%',0.97],['18–23','15,06%',15.06],['24–29','21,62%',21.62],['30–35','22,59%',22.59],['36–41','19,88%',19.88]],
+            ig: { muj:65.6, hom:34.4,
+                  edadesIG:[['18–24','4,7%',4.7],['25–34','31,3%',31.3],['35–44','40,4%',40.4],['45–54','17,6%',17.6],['55+','6,0%',6.0]],
+                  ciudades:[['San José','13,0%',100],['La Unión, Cartago','4,3%',33],['Cartago','3,9%',30],['Curridabat','2,5%',19],['Mercedes N. Heredia','2,5%',19]] } },
+    dispositivos: [{v:'369',l:'Apple',p:'70%'},{v:'93',l:'Android',p:'18%'},{v:'66',l:'Windows',p:'13%'}],
+    acumulado: { miembros:186, recurrentes:108, retorno:98.2, cupones:189, expirados:10, conversion:'57,7%', convertidos:109 }
+  },
+  jun: {
+    type: 'full',
+    periodo: 'Junio 2026',
+    nota: '✅ Q2 cerrado · 78 recurrentes récord · 73 cupones emitidos · 0 expirados',
+    miembros:70, recurrentes:78, retorno:88.6,
+    prevMiembros:92, prevRecurrentes:64, prevRetorno:100.0,
+    cupones: { emitidos:73, canjeados:0, sinCanjear:73, expirados:0, pctExp:'0%', conversion:'60,5%', convertidos:162 },
+    demo: null,
+    dispositivos: null,
+    acumulado: { miembros:259, recurrentes:161, retorno:93.6, cupones:268, expirados:16, conversion:'60,5%', convertidos:162 }
+  }
+};
+
+let curFidelMonth = 'mar';
+
+function showFidelTab(id, btn) {
+  document.querySelectorAll('#view-fidel .pblock').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#view-fidel .pill').forEach(b => b.classList.remove('active'));
+  document.getElementById('fidel-'+id).classList.add('active');
+  btn.classList.add('active');
+  if (id==='pass') renderFidel(curFidelMonth);
+  if (id==='fiwex') initFiwexCharts();
+  if (id==='resumen') initResumenCharts();
+}
+
+function initResumenCharts() {
+  const MESES = ['Mar','Abr','May','Jun'];
+  const AMB4 = ['rgba(26,43,94,0.2)','rgba(26,43,94,0.4)','rgba(201,123,42,0.85)','rgba(201,123,42,0.6)'];
+  const GRN4 = ['rgba(42,125,79,0.25)','rgba(42,125,79,0.45)','rgba(42,125,79,0.7)','rgba(42,125,79,1)'];
+  const opts = { responsive:true, maintainAspectRatio:false, animation:false,
+    plugins:{ legend:{display:false} },
+    scales:{ x:{grid:{display:false},ticks:{font:{size:10},color:'#1a2b5e'}},
+             y:{grid:{color:'rgba(26,43,94,0.07)'},ticks:{font:{size:9},color:'#1a2b5e'},beginAtZero:true} }
+  };
+  const lineOpts = { ...opts,
+    scales:{ x:{grid:{display:false},ticks:{font:{size:10},color:'#1a2b5e'}},
+             y:{grid:{color:'rgba(26,43,94,0.07)'},ticks:{font:{size:9},color:'#1a2b5e'},min:80,max:105} }
+  };
+
+  if (!inited.has('res-miembros')) {
+    inited.add('res-miembros');
+    new Chart(document.getElementById('res-miembros'), { type:'bar',
+      data:{ labels:MESES, datasets:[{ data:[41,50,92,70], backgroundColor:AMB4, borderRadius:4 }] },
+      options:opts });
+  }
+  if (!inited.has('res-recurrentes')) {
+    inited.add('res-recurrentes');
+    new Chart(document.getElementById('res-recurrentes'), { type:'bar',
+      data:{ labels:MESES, datasets:[{ data:[24,37,64,78], backgroundColor:GRN4, borderRadius:4 }] },
+      options:opts });
+  }
+  if (!inited.has('res-retorno')) {
+    inited.add('res-retorno');
+    new Chart(document.getElementById('res-retorno'), { type:'line',
+      data:{ labels:MESES, datasets:[{
+        data:[96.0,97.4,100.0,88.6],
+        borderColor:'#1a2b5e', backgroundColor:'rgba(26,43,94,0.08)',
+        fill:true, tension:0.35, pointBackgroundColor:['#1a2b5e','#1a2b5e','#2a7d4f','#c0392b'], pointRadius:6
+      }] },
+      options:lineOpts });
+  }
+  if (!inited.has('res-cupones')) {
+    inited.add('res-cupones');
+    new Chart(document.getElementById('res-cupones'), { type:'bar',
+      data:{ labels:MESES, datasets:[{ data:[42,51,94,73], backgroundColor:AMB4, borderRadius:4 }] },
+      options:opts });
+  }
+}
+
+function initFiwexCharts() {
+  const c1 = document.getElementById('fiwex-conn');
+  if (c1 && !inited.has('fiwex-conn')) {
+    inited.add('fiwex-conn');
+    c1._ch = new Chart(c1, { type:'bar',
+      data:{ labels:['Enero','Febrero','Marzo','Abril*','Mayo','Junio'],
+        datasets:[{ data:[84,523,615,587,1016,1057],
+          backgroundColor:['rgba(26,43,94,0.15)','rgba(26,43,94,0.35)','rgba(26,43,94,0.6)','rgba(201,123,42,1)','rgba(42,125,79,0.6)','rgba(201,123,42,1)'],
+          borderRadius:4 }] },
+      options:{...baseOpts} });
+  }
+  const c2 = document.getElementById('fiwex-cli');
+  if (c2 && !inited.has('fiwex-cli')) {
+    inited.add('fiwex-cli');
+    c2._ch = new Chart(c2, { type:'line',
+      data:{ labels:['Ene','Feb','Mar','Abr','May','Jun'],
+        datasets:[{
+          label:'Clientes únicos',
+          data:[60,368,393,353,528,531],
+          borderColor:'#2a7d4f', backgroundColor:'rgba(42,125,79,0.12)',
+          fill:true, tension:0.35, pointBackgroundColor:'#2a7d4f', pointRadius:5
+        }] },
+      options:{...baseOpts} });
+  }
+}
+
+let fidelChartInst = null;
+let fidelGrowthChart = null;
+
+function demoBar(label, pct, pctStr, cls='') {
+  return `<div class="demo-bar"><div class="db-label"><span>${label}</span><span>${pctStr}</span></div><div class="db-track"><div class="db-fill ${cls}" style="width:${pct}%"></div></div></div>`;
+}
+
+function renderFidel(m) {
+  const d = fidelData[m];
+  const cont = document.getElementById('fidel-content');
+  if (!cont) return;
+
+  // Destroy previous chart if any
+  if (fidelChartInst) { fidelChartInst.destroy(); fidelChartInst = null; }
+
+  let html = '';
+
+  // Header
+  html += `<div class="fidel-header" style="margin-bottom:14px;">
+    <div class="fh-brand">Passtastic · Programa de Fidelización</div>
+    <div class="fh-period">${d.periodo}</div>
+  </div>`;
+
+  if (d.nota) {
+    const isLaunch = d.nota.includes('🚀');
+    const notaBg = isLaunch ? 'background:#2a7d4f;color:#f0ece4;' : 'background:rgba(201,123,42,0.12);color:#c97b2a;border:1px solid rgba(201,123,42,0.25);';
+    html += `<div style="${notaBg}border-radius:8px;padding:12px 18px;font-size:13px;margin-bottom:16px;">${d.nota}</div>`;
+  }
+
+  if (d.type === 'wifi') {
+    // WiFi-only months
+    html += `<div class="slabel">Actividad en el local</div>
+    <div class="krow" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+      <div class="kcard up"><div class="kval">${d.wifi.total}</div><div class="klbl">Conexiones WiFi</div><div class="kchg chg-neu">Total del mes</div></div>
+      <div class="kcard up"><div class="kval">${d.wifi.clientes}</div><div class="klbl">Clientes únicos</div><div class="kchg chg-neu">Identificados por WiFi</div></div>
+      <div class="kcard"><div class="kval">${d.wifi.nuevos}</div><div class="klbl">Nuevos en DB</div><div class="kchg chg-neu">Primera visita registrada</div></div>
+      <div class="kcard"><div class="kval">${d.wifi.promDiario}</div><div class="klbl">Promedio diario</div><div class="kchg chg-neu">Pico: ${d.wifi.horario}</div></div>
+    </div>`;
+
+    if (d.email) {
+      html += `<div class="fidel-section" style="margin-bottom:14px;"><h3>Email marketing del mes</h3>
+        <div class="krow k3">
+          <div class="kcard"><div class="kval">${d.email.abiertos}</div><div class="klbl">Abiertos</div><div class="kchg chg-neu">"${d.email.asunto}"</div></div>
+          <div class="kcard"><div class="kval">${d.email.clicks}</div><div class="klbl">Clicks</div><div class="kchg chg-neu">CTR: ${((d.email.clicks/d.email.abiertos)*100).toFixed(1)}%</div></div>
+          <div class="kcard up"><div class="kval">${d.flyer.vistas}</div><div class="klbl">Vistas flyer WiFi</div><div class="kchg chg-up">${d.flyer.unicas} únicas</div></div>
+        </div></div>`;
+    }
+
+    html += `<div class="fidel-section"><h3>Audiencia WiFi</h3>
+      <div class="demo-row"><div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;opacity:.4;margin-bottom:14px;">Género</div>
+        ${demoBar('Mujeres', d.demo.muj, d.demo.muj+'%')}
+        ${demoBar('Hombres', d.demo.hom, d.demo.hom+'%','green')}
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;opacity:.4;margin-bottom:14px;margin-top:22px;">Edad más frecuente</div>
+        <div style="font-size:22px;font-weight:bold;">${d.demo.topEdad}</div>
+      </div><div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;opacity:.4;margin-bottom:14px;">Países de origen</div>
+        ${d.demo.paises.map(([p,n],i) => demoBar(p, Math.round((parseInt(n)/parseInt(d.demo.paises[0][1]))*100), n+' clientes', i===0?'':'amber')).join('')}
+      </div></div></div>`;
+
+  } else {
+    // Full loyalty months (Marzo + Abril)
+    const hasComp = d.prevMiembros !== undefined;
+    const isAbr = d.prevMiembros === 41;
+    const isJun = d.prevMiembros === 92;
+    const deltaMie = hasComp ? d.miembros-d.prevMiembros : 0;
+    const deltaRec = hasComp ? d.recurrentes-d.prevRecurrentes : 0;
+    const pctMie = hasComp ? Math.round((deltaMie/d.prevMiembros)*100) : 0;
+    const pctRec = hasComp ? Math.round((deltaRec/d.prevRecurrentes)*100) : 0;
+
+    // Growth velocity row (April only)
+    if (hasComp) {
+      const prevLabel = d.prevMiembros === 41 ? 'marzo' : d.prevMiembros === 50 ? 'abril' : 'mes ant.';
+      const fmtDelta = (v) => (v >= 0 ? '+' : '') + v;
+      const colDelta = (v) => v >= 0 ? '#2a7d4f' : '#c0392b';
+      const deltaRet = parseFloat((d.retorno - d.prevRetorno).toFixed(1));
+      html += `<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:16px;">
+        <div style="background:#1a2b5e;color:#f0ece4;border-radius:8px;padding:18px;text-align:center;">
+          <div style="font-size:36px;font-weight:bold;color:#c97b2a;">${d.miembros}</div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;opacity:.6;margin-top:4px;">Nuevos miembros</div>
+          <div style="font-size:12px;color:${colDelta(deltaMie)};margin-top:8px;">${fmtDelta(deltaMie)} (${fmtDelta(pctMie)}%) vs ${prevLabel}</div>
+        </div>
+        <div style="background:#1a2b5e;color:#f0ece4;border-radius:8px;padding:18px;text-align:center;">
+          <div style="font-size:36px;font-weight:bold;color:#c97b2a;">${d.recurrentes}</div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;opacity:.6;margin-top:4px;">Recurrentes</div>
+          <div style="font-size:12px;color:${colDelta(deltaRec)};margin-top:8px;">${fmtDelta(deltaRec)} (${fmtDelta(pctRec)}%) vs ${prevLabel}</div>
+        </div>
+        <div style="background:#1a2b5e;color:#f0ece4;border-radius:8px;padding:18px;text-align:center;">
+          <div style="font-size:36px;font-weight:bold;color:${colDelta(deltaRet)};">${d.retorno}%</div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;opacity:.6;margin-top:4px;">Tasa de retorno</div>
+          <div style="font-size:12px;color:${colDelta(deltaRet)};margin-top:8px;">${fmtDelta(deltaRet)}% vs ${prevLabel}</div>
+        </div>
+        <div style="background:white;border-radius:8px;padding:18px;text-align:center;border-top:3px solid #c0392b;">
+          <div style="font-size:36px;font-weight:bold;color:#c0392b;">0</div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;opacity:.5;margin-top:4px;">Cupones canjeados</div>
+          <div style="font-size:12px;color:#c0392b;margin-top:8px;">de ${d.cupones.emitidos} emitidos · ¡activar ya!</div>
+        </div>
+      </div>`;
+
+      // Members growth chart
+      const growthTitle = isAbr ? 'Crecimiento · Marzo → Abril' : isJun ? 'Crecimiento · Abril → Mayo → Junio' : 'Crecimiento · Marzo → Abril → Mayo';
+      const growthLabels = isAbr ? ['Marzo','Abril'] : isJun ? ['Abril','Mayo','Junio'] : ['Marzo','Abril','Mayo'];
+      const growthData = isAbr ? [41,50] : isJun ? [50,92,d.miembros] : [41,50,92];
+      const totalAcum = d.acumulado ? d.acumulado.miembros : (isAbr ? 91 : 183);
+      const retLabel = isAbr ? '37 de 91 miembros volvieron en abril' : isJun ? `${d.recurrentes} de ${totalAcum} acum. son recurrentes` : `${d.recurrentes} de ${totalAcum} volvieron en mayo`;
+      const retPct = isAbr ? '40,7%' : Math.round((d.recurrentes/totalAcum)*100)+'%';
+      const acumMeses = isAbr ? '2' : isJun ? '4' : '3';
+      html += `<div class="fidel-section" style="margin-bottom:14px;">
+        <h3>${growthTitle}</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div style="height:140px;position:relative;"><canvas id="fidel-growth-chart"></canvas></div>
+          <div style="display:flex;flex-direction:column;justify-content:center;gap:10px;">
+            <div style="background:#f0ece4;border-radius:8px;padding:12px 16px;">
+              <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-bottom:4px;">Nuevos miembros acumulados</div>
+              <div style="font-size:28px;font-weight:bold;">${totalAcum}</div>
+              <div style="font-size:12px;color:#2a7d4f;margin-top:2px;">en ${acumMeses} meses de programa</div>
+            </div>
+            <div style="background:#f0ece4;border-radius:8px;padding:12px 16px;">
+              <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-bottom:4px;">Retención activa</div>
+              <div style="font-size:28px;font-weight:bold;">${retPct}</div>
+              <div style="font-size:12px;color:#2a7d4f;margin-top:2px;">${retLabel}</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+      // store growth data for chart render
+      window._fidelGrowthLabels = growthLabels;
+      window._fidelGrowthData = growthData;
+    } else {
+      // March — simple KPI row
+      html += `<div class="krow k3" style="margin-bottom:16px;">
+        <div class="kcard"><div class="kval">${d.miembros}</div><div class="klbl">Nuevos Miembros</div><div class="kchg chg-neu">Primer mes del programa</div></div>
+        <div class="kcard"><div class="kval">${d.recurrentes}</div><div class="klbl">Clientes Recurrentes</div><div class="kchg chg-neu">Primera medición</div></div>
+        <div class="kcard up"><div class="kval">${d.retorno}%</div><div class="klbl">Tasa de Retorno</div><div class="kchg chg-up">Primera medición</div></div>
+      </div>`;
+    }
+
+    // Cupones — visual gauge
+    const pctUsed = d.cupones.sinCanjear > 0 ? Math.round((d.cupones.sinCanjear/d.cupones.emitidos)*100) : 0;
+    html += `<div class="fidel-section" style="margin-bottom:14px;"><h3>Rendimiento de Cupones</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center;">
+        <div>
+          <div class="cupon-grid">
+            <div class="cupon-card"><div class="cc-val">${d.cupones.emitidos}</div><div class="cc-lbl">Emitidos</div></div>
+            <div class="cupon-card" style="border:1.5px solid #2a7d4f;"><div class="cc-val" style="color:#2a7d4f;">0</div><div class="cc-lbl">Canjeados</div></div>
+            <div class="cupon-card"><div class="cc-val">${d.cupones.sinCanjear}</div><div class="cc-lbl">Sin Canjear</div></div>
+            ${d.cupones.expirados > 0
+              ? `<div class="cupon-card" style="border:1.5px solid #c0392b;"><div class="cc-val" style="color:#c0392b;">${d.cupones.expirados}</div><div class="cc-lbl">Expirados</div></div>`
+              : `<div class="cupon-card"><div class="cc-val" style="font-size:20px;">${d.cupones.conversion}</div><div class="cc-lbl">Conv. Fidelización</div></div>`
+            }
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-bottom:10px;">Estado de activación</div>
+          <div style="margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Canjeados</span><span style="color:#2a7d4f;font-weight:bold;">0%</span></div>
+            <div class="db-track" style="height:14px;"><div style="width:0%;height:14px;background:#2a7d4f;border-radius:4px;"></div></div>
+          </div>
+          <div style="margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Sin canjear (activos)</span><span style="color:#c97b2a;font-weight:bold;">${pctUsed}%</span></div>
+            <div class="db-track" style="height:14px;"><div style="width:${pctUsed}%;height:14px;background:#c97b2a;border-radius:4px;"></div></div>
+          </div>
+          ${d.cupones.expirados > 0 ? `<div style="margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Expirados</span><span style="color:#c0392b;font-weight:bold;">${d.cupones.pctExp}</span></div>
+            <div class="db-track" style="height:14px;"><div style="width:${parseFloat(d.cupones.pctExp)}%;height:14px;background:#c0392b;border-radius:4px;"></div></div>
+          </div>` : ''}
+          <div style="font-size:12px;color:#c0392b;margin-top:10px;line-height:1.5;">${d.cupones.convertidos} clientes al programa · 0 activaciones — la mayor oportunidad del mes.</div>
+        </div>
+      </div>
+    </div>`;
+
+    // Visitas chart (Marzo)
+    if (d.visitas) {
+      html += `<div class="fidel-section" style="margin-bottom:14px;">
+        <h3>Frecuencia de Visitas · distribución de clientes</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;">
+          <div style="height:150px;position:relative;"><canvas id="fidel-visitas-chart"></canvas></div>
+          <div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-bottom:12px;">Lo que dice el dato</div>
+            <div style="font-size:13px;line-height:1.7;opacity:.75;">El <strong>68%</strong> de los clientes tiene 2–4 visitas — están en la etapa más valiosa para convertirlos a habituales. Con una mecánica de "doble sello" en la 5ta visita, ese 68% puede moverse a la siguiente etapa de fidelización.</div>
+            <div style="margin-top:12px;background:#f0ece4;border-radius:6px;padding:10px 14px;font-size:12px;"><strong>Total analizado:</strong> ${d.visitas.total} clientes</div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    // WiFi data belongs ONLY in the Fiwex tab — NOT rendered here in Passtastic
+
+    // Demographics
+    if (d.demo) {
+      let demoHtml = `<div class="fidel-section" style="margin-bottom:14px;"><h3>Demografía de clientes · Passtastic</h3><div class="demo-row"><div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;opacity:.4;margin-bottom:14px;">Género</div>
+        ${demoBar('Mujeres', d.demo.muj, d.demo.muj+'%')}
+        ${demoBar('Hombres', d.demo.hom, d.demo.hom+'%','green')}
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;opacity:.4;margin-bottom:14px;margin-top:22px;">Edad más frecuente</div>
+        <div style="font-size:22px;font-weight:bold;">${d.demo.topEdad}</div>`;
+
+      if (d.demo.edades) {
+        demoHtml += `<div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;opacity:.4;margin-bottom:14px;margin-top:22px;">Distribución de edades</div>`;
+        d.demo.edades.forEach(([r,ps,pv]) => { demoHtml += demoBar(r,pv,ps,'amber'); });
+      }
+      demoHtml += `</div>`;
+
+      if (d.demo.ig) {
+        demoHtml += `<div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;opacity:.4;margin-bottom:14px;">Seguidores Instagram</div>
+          ${demoBar('Mujeres', d.demo.ig.muj, d.demo.ig.muj+'%')}
+          ${demoBar('Hombres', d.demo.ig.hom, d.demo.ig.hom+'%','green')}
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;opacity:.4;margin-bottom:14px;margin-top:22px;">Edades seguidores IG</div>`;
+        d.demo.ig.edadesIG.forEach(([r,ps,pv]) => { demoHtml += demoBar(r,pv,ps); });
+        demoHtml += `<div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;opacity:.4;margin-bottom:14px;margin-top:22px;">Top ciudades</div>`;
+        d.demo.ig.ciudades.forEach(([c,ps,pv]) => { demoHtml += demoBar(c,pv,ps,'amber'); });
+        demoHtml += `</div>`;
+      } else {
+        demoHtml += `<div><div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;opacity:.4;margin-bottom:14px;">Nota</div><div style="font-size:13px;opacity:.5;line-height:1.7;">Demografía detallada por edades y ciudades disponible desde Abril 2026.</div></div>`;
+      }
+
+      demoHtml += `</div></div>`;
+      html += demoHtml;
+    }
+
+    // Devices
+    if (d.dispositivos) {
+      html += `<div class="fidel-section"><h3>Dispositivos · clientes WiFi/Passtastic</h3>
+        <div class="krow k3">
+          ${d.dispositivos.map(dv => `<div class="kcard"><div class="kval">${dv.v}</div><div class="klbl">${dv.l} · ${dv.p}</div><div class="kchg chg-neu">${dv.l==='Apple'?'Dispositivo predominante':'—'}</div></div>`).join('')}
+        </div></div>`;
+    }
+
+    // Acumulado Passtastic (Mayo only)
+    if (d.acumulado) {
+      const ac = d.acumulado;
+      html += `<div class="fidel-section" style="background:rgba(26,43,94,0.04);border-left:3px solid #1a2b5e;">
+        <h3>Totales acumulados del programa · Marzo–${isJun?'Junio':'Mayo'} 2026</h3>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px;">
+          <div style="text-align:center;"><div style="font-size:30px;font-weight:bold;color:#1a2b5e;">${ac.miembros}</div><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-top:4px;">Nuevos miembros total</div></div>
+          <div style="text-align:center;"><div style="font-size:30px;font-weight:bold;color:#2a7d4f;">${ac.recurrentes}</div><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-top:4px;">Clientes recurrentes total</div></div>
+          <div style="text-align:center;"><div style="font-size:30px;font-weight:bold;color:#c97b2a;">${ac.retorno}%</div><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-top:4px;">Tasa retorno histórica</div></div>
+          <div style="text-align:center;"><div style="font-size:30px;font-weight:bold;color:#c0392b;">${ac.cupones}</div><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.4;margin-top:4px;">Cupones emitidos total · 0 canjeados</div></div>
+        </div>
+        <div style="margin-top:14px;font-size:13px;background:rgba(192,57,43,0.07);border-radius:6px;padding:10px 14px;border-left:3px solid #c0392b;">
+          <strong>🚨 Alerta persistente:</strong> ${ac.cupones} cupones emitidos en 3 meses y <strong>0 canjeados</strong>. ${ac.convertidos} clientes convertidos al programa (${ac.conversion}). El programa retiene clientes pero los beneficios nunca se activaron — es la mayor oportunidad de Q2.
+        </div>
+      </div>`;
+    }
+  }
+
+  cont.innerHTML = html;
+
+  // Draw visitas chart if Marzo
+  if (d.visitas) {
+    const ctx = document.getElementById('fidel-visitas-chart');
+    if (ctx) {
+      fidelChartInst = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['1 visita','2–4 visitas','5+ visitas'],
+          datasets: [{ data: [d.visitas.v1, d.visitas.v24, d.visitas.v5],
+            backgroundColor: ['rgba(26,43,94,0.25)','rgba(26,125,79,0.85)','rgba(201,123,42,0.85)'],
+            borderRadius: 4 }]
+        },
+        options: { responsive:true, maintainAspectRatio:false, animation:false,
+          plugins:{ legend:{display:false} },
+          scales:{
+            x:{ grid:{display:false}, ticks:{font:{size:11},color:'#1a2b5e'} },
+            y:{ grid:{color:'rgba(26,43,94,0.07)'}, ticks:{font:{size:10},color:'#1a2b5e'}, beginAtZero:true }
+          }
+        }
+      });
+    }
+  }
+
+  // Draw growth comparison chart (dynamic labels/data from window)
+  if (fidelGrowthChart) { fidelGrowthChart.destroy(); fidelGrowthChart = null; }
+  const ctxG = document.getElementById('fidel-growth-chart');
+  const growthLabels = window._fidelGrowthLabels || ['Marzo','Abril'];
+  const growthMiembros = window._fidelGrowthData || [d.prevMiembros||0, d.miembros];
+  // build recurrentes array matching length
+  const recArr = growthLabels.length === 3
+    ? (isJun ? [37, d.prevRecurrentes||0, d.recurrentes] : [d.prevRecurrentes||0, 37, d.recurrentes])
+    : [d.prevRecurrentes||0, d.recurrentes];
+  if (ctxG) {
+    fidelGrowthChart = new Chart(ctxG, {
+      type: 'bar',
+      data: {
+        labels: growthLabels,
+        datasets: [
+          {
+            label: 'Nuevos miembros',
+            data: growthMiembros,
+            backgroundColor: 'rgba(201,123,42,0.85)',
+            borderRadius: 4
+          },
+          {
+            label: 'Recurrentes',
+            data: recArr,
+            backgroundColor: 'rgba(42,125,79,0.85)',
+            borderRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: {
+          legend: {
+            display: true,
+            labels: { font: { size: 10 }, color: '#1a2b5e', boxWidth: 10, padding: 8 }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#1a2b5e' } },
+          y: { grid: { color: 'rgba(26,43,94,0.07)' }, ticks: { font: { size: 10 }, color: '#1a2b5e' }, beginAtZero: true }
+        }
+      }
+    });
+  }
+}
+
+function setFidelMonth(m, btn) {
+  curFidelMonth = m;
+  document.querySelectorAll('#view-fidel .mpill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (fidelGrowthChart) { fidelGrowthChart.destroy(); fidelGrowthChart = null; }
+  renderFidel(m);
+}
+
+function setConclusionMonth(m, btn) {
+  document.querySelectorAll('#view-conclusiones .pblock').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#view-conclusiones .mpill').forEach(b => b.classList.remove('active'));
+  document.getElementById('concl-'+m).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ─── INIT ─── */
+document.addEventListener('DOMContentLoaded', () => {
+  initGoalDonuts();
+  renderFidel('mar'); // pre-render so switching to fidel is instant
+});
+</script>
+
+</body>
+</html>
